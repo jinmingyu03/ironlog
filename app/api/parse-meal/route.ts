@@ -58,8 +58,8 @@ export async function POST(req: Request) {
   if (text) {
     const local = parseLocal(text);
     const notice = hasImage
-      ? "AI를 사용할 수 없어 텍스트만 기본 사전으로 분석했습니다. 사진은 AI 분석이 필요합니다."
-      : "AI를 사용할 수 없어 기본 식품 사전으로 분석했습니다. 목록에 없는 음식은 직접 추가하거나 수정해 주세요.";
+      ? "AI 분석이 일시적으로 쉬고 있어 텍스트만 기본 식품 사전으로 계산했습니다. 사진 분석은 AI가 복구되면 가능합니다."
+      : "기본 식품 사전으로 계산한 값입니다. 실제 제품 영양성분과 다르면 아래에서 수정해 주세요.";
     return NextResponse.json({ items: local, mode: "local", notice, debug: notes });
   }
 
