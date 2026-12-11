@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import LandingHero from "@/components/LandingHero";
 import { useAppData, useCurrentYear, useToday } from "@/lib/store";
 import {
   GOAL_LABEL,
@@ -50,6 +51,8 @@ export default function Dashboard() {
 
   if (!profile) {
     return (
+      <div className="space-y-12">
+        <LandingHero />
       <section className="grid gap-12 py-10 lg:grid-cols-[1.4fr_1fr] lg:items-end">
         <div>
           <p className="eyebrow">Strength · Log · Repeat</p>
@@ -72,6 +75,7 @@ export default function Dashboard() {
           ))}
         </ul>
       </section>
+      </div>
     );
   }
 

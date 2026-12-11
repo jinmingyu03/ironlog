@@ -21,6 +21,50 @@ body {
   background-size: 96px 96px;
 }
 
+/* 등장 모션: 아래에서 올라오며 페이드 인 */
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sweep {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(320%);
+  }
+}
+
+.reveal {
+  animation: reveal-up 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-sweep {
+  animation: sweep 9s ease-in-out infinite;
+}
+
+.tile-icon {
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tile:hover .tile-icon {
+  transform: rotate(-8deg) scale(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .hero-sweep {
+    animation: none;
+  }
+}
+
 ::selection {
   background: #ededed;
   color: #000;
