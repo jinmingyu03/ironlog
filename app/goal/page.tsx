@@ -40,10 +40,11 @@ export default function GoalPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-12">
       <section>
-        <h1 className="text-2xl font-bold">목표 설정</h1>
-        <p className="text-sm text-zinc-400">신체 정보와 목적을 입력하면 하루 칼로리와 단백질 목표를 계산합니다.</p>
+        <p className="eyebrow">Profile</p>
+        <h1 className="page-title">Goal</h1>
+        <p className="page-sub">신체 정보와 목적을 입력하면 하루 칼로리와 단백질 목표를 계산합니다.</p>
       </section>
 
       <section className="card grid gap-4 md:grid-cols-2">
