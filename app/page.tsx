@@ -1,25 +1,52 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo, useState } from "react";
 import { useAppData, useCurrentYear, useToday } from "@/lib/store";
 import {
   GOAL_LABEL,
   carbPaybackG,
   conditionScore,
   dailyKcalTarget,
+  macroTargets,
   movingAverage,
   targetProtein,
   trafficLight,
 } from "@/lib/calc";
 
 export default function Dashboard() {
-  const { data, loaded } = useAppData();
+  const { data, loaded, update } = useAppData();
   const [today] = useToday();
   const year = useCurrentYear();
+  const [newSupp, setNewSupp] = useState("");
+
+  const { profile, weights, meals, sets, sleep, cardio, supplements, supplementLog } = data;
+  const takenToday = supplementLog[today] ?? [];
+
+  // 훅은 조기 return 전에 모두 호출해야 한다
+  const latest = useMemo(() => [...weights].sort((a, b) => b.date.localeCompare(a.date))[0], [weights]);
+  const todayMeals = useMemo(() => meals.filter((m) => m.date === today), [meals, today]);
 
   if (!loaded) return <p className="font-mono text-xs uppercase tracking-widest text-zinc-600">loading...</p>;
 
-  const { profile, weights, meals, sets, sleep, cardio } = data;
+  const toggleSupp = (name: string) => {
+    update((prev) => {
+      const cur = prev.supplementLog[today] ?? [];
+      const next = cur.includes(name) ? cur.filter((n) => n !== name) : [...cur, name];
+      return { ...prev, supplementLog: { ...prev.supplementLog, [today]: next } };
+    });
+  };
+
+  const addSupp = () => {
+    const name = newSupp.trim();
+    if (!name || supplements.includes(name)) return;
+    update((prev) => ({ ...prev, supplements: [...prev.supplements, name] }));
+    setNewSupp("");
+  };
+
+  const removeSupp = (name: string) => {
+    update((prev) => ({ ...prev, supplements: prev.supplements.filter((n) => n !== name) }));
+  };
 
   if (!profile) {
     return (
@@ -48,16 +75,20 @@ export default function Dashboard() {
     );
   }
 
-  const latest = [...weights].sort((a, b) => b.date.localeCompare(a.date))[0];
   const kcalGoal = latest && year && today ? dailyKcalTarget(profile, latest.weightKg, year, today) : null;
-  const proteinGoal = latest ? targetProtein(profile, latest.weightKg) : null;
-
-  const todayMeals = meals.filter((m) => m.date === today);
   const kcalEaten = todayMeals.reduce((s, m) => s + m.kcal, 0);
   const proteinEaten = todayMeals.reduce((s, m) => s + m.proteinG, 0);
+  const carbsEaten = todayMeals.reduce((s, m) => s + m.carbsG, 0);
+  const fatEaten = todayMeals.reduce((s, m) => s + m.fatG, 0);
   const todayCardio = cardio.filter((c) => c.date === today);
   const burned = todayCardio.reduce((s, c) => s + c.kcal, 0);
   const payback = carbPaybackG(burned);
+
+  // 탄수화물 목표는 유산소 페이백을 더한 값
+  const macros = latest && kcalGoal ? macroTargets(profile, latest.weightKg, kcalGoal) : null;
+  const proteinGoal = macros ? macros.protein : latest ? targetProtein(profile, latest.weightKg) : null;
+  const carbsGoal = macros ? macros.carbs + payback : null;
+  const fatGoal = macros ? macros.fat : null;
 
   const todaySleep = sleep.find((s) => s.date === today);
   const score = todaySleep ? conditionScore(todaySleep.hours, todaySleep.fatigue, todaySleep.soreness) : null;
@@ -89,35 +120,11 @@ export default function Dashboard() {
         )}
       </section>
 
-      <section className="grid gap-px bg-white/10 md:grid-cols-4">
-        <Link href="/diet" className="group flex items-center gap-6 bg-black p-6 transition hover:bg-white/[0.03]">
-          <Ring
-            pct={pct(kcalEaten, kcalGoal)}
-            center={kcalGoal === null ? "-" : `${pct(kcalEaten, kcalGoal)}%`}
-          />
-          <div>
-            <p className="label">Calories</p>
-            <p className="stat-value">{Math.round(kcalEaten)}</p>
-            <p className="mt-2 font-mono text-[11px] text-zinc-500">
-              / {kcalGoal ?? "-"} kcal
-              {kcalGoal !== null && kcalEaten > kcalGoal && <span className="text-rose-400"> · +{Math.round(kcalEaten - kcalGoal)}</span>}
-            </p>
-            {kcalGoal !== null && kcalEaten >= kcalGoal && kcalEaten > 0 && (
-              <p className="mt-1 font-mono text-[11px] text-accent">오늘 목표 달성</p>
-            )}
-          </div>
-        </Link>
-        <Link href="/diet" className="group flex items-center gap-6 bg-black p-6 transition hover:bg-white/[0.03]">
-          <Ring pct={pct(proteinEaten, proteinGoal)} center={proteinGoal === null ? "-" : `${pct(proteinEaten, proteinGoal)}%`} />
-          <div>
-            <p className="label">Protein</p>
-            <p className="stat-value">{Math.round(proteinEaten)}</p>
-            <p className="mt-2 font-mono text-[11px] text-zinc-500">/ {proteinGoal ?? "-"} g</p>
-            {proteinGoal !== null && proteinEaten >= proteinGoal && proteinEaten > 0 && (
-              <p className="mt-1 font-mono text-[11px] text-accent">오늘 목표 달성</p>
-            )}
-          </div>
-        </Link>
+      <section className="grid gap-px bg-white/10 md:grid-cols-2 xl:grid-cols-4">
+        <MacroRing href="/diet" label="Calories" eaten={kcalEaten} goal={kcalGoal} unit="kcal" />
+        <MacroRing href="/diet" label="Protein" eaten={proteinEaten} goal={proteinGoal} unit="g" />
+        <MacroRing href="/diet" label="Carbs" eaten={carbsEaten} goal={carbsGoal} unit="g" note={payback > 0 ? `유산소 +${payback}g 포함` : undefined} />
+        <MacroRing href="/diet" label="Fat" eaten={fatEaten} goal={fatGoal} unit="g" />
         <Link href="/weight" className="group bg-black p-6 transition hover:bg-white/[0.03]">
           <p className="label">Weight</p>
           <p className="stat-value">{latest ? latest.weightKg : "—"}<span className="ml-1 text-base text-zinc-600">kg</span></p>
@@ -133,6 +140,48 @@ export default function Dashboard() {
             {light ? `${light.emoji} ${light.adjustPct === 0 ? "목표 중량 유지" : `목표 중량 ${light.adjustPct}%`}` : "체크인 전"}
           </p>
         </Link>
+      </section>
+
+      <section className="space-y-4 border border-white/10 p-6">
+        <div className="flex items-center justify-between">
+          <p className="label">Supplements · 오늘 복용</p>
+          <p className="font-mono text-[11px] text-zinc-500">
+            {supplements.length === 0 ? "" : `${takenToday.filter((n) => supplements.includes(n)).length}/${supplements.length}`}
+          </p>
+        </div>
+        {supplements.length === 0 ? (
+          <p className="text-sm text-zinc-500">등록된 영양제가 없습니다. 아래에서 추가하세요.</p>
+        ) : (
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {supplements.map((name) => {
+              const done = takenToday.includes(name);
+              return (
+                <li key={name} className="flex items-center justify-between gap-2">
+                  <button
+                    onClick={() => toggleSupp(name)}
+                    className={`flex flex-1 items-center gap-3 rounded-lg border px-4 py-3 text-left text-sm transition ${done ? "border-accent bg-accent/10 text-accent" : "border-white/15 text-zinc-300 hover:bg-white/[0.03]"}`}
+                  >
+                    <span className="font-mono">{done ? "[x]" : "[ ]"}</span>
+                    <span>{name}</span>
+                  </button>
+                  <button onClick={() => removeSupp(name)} className="font-mono text-[11px] text-zinc-600 hover:text-rose-400" aria-label={`${name} 삭제`}>
+                    삭제
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <div className="flex gap-2">
+          <input
+            value={newSupp}
+            onChange={(e) => setNewSupp(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && addSupp()}
+            placeholder="영양제 이름 (예: 비타민D)"
+            className="input flex-1"
+          />
+          <button onClick={addSupp} className="btn-ghost">추가</button>
+        </div>
       </section>
 
       <section className="grid gap-px bg-white/10 md:grid-cols-2">
@@ -161,6 +210,47 @@ export default function Dashboard() {
   );
 }
 
+/** 영양소 하루 할당량 카드. 가운데 링은 달성률(%), 오른쪽은 섭취/목표 */
+function MacroRing({
+  href,
+  label,
+  eaten,
+  goal,
+  unit,
+  note,
+}: {
+  href: string;
+  label: string;
+  eaten: number;
+  goal: number | null;
+  unit: string;
+  note?: string;
+}) {
+  const rounded = Math.round(eaten);
+  const p = goal ? Math.min(100, Math.round((eaten / goal) * 100)) : 0;
+  const reached = goal !== null && goal > 0 && eaten >= goal && eaten > 0;
+  const over = goal !== null && eaten > goal;
+  return (
+    <Link
+      href={href}
+      className="group relative flex items-center gap-5 overflow-hidden bg-black/80 p-6 transition duration-300 hover:bg-white/[0.04]"
+    >
+      <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-action/10 blur-2xl transition group-hover:bg-action/20" />
+      <Ring pct={p} center={goal === null ? "-" : `${p}%`} />
+      <div className="relative min-w-0">
+        <p className="label">{label}</p>
+        <p className="font-mono text-4xl font-black tabular-nums tracking-tight">{rounded}</p>
+        <p className="mt-2 font-mono text-[11px] text-zinc-500">
+          / {goal ?? "-"} {unit}
+          {over && goal !== null && <span className="text-rose-400"> · +{Math.round(eaten - goal)}</span>}
+        </p>
+        {note && <p className="mt-1 font-mono text-[10px] text-zinc-600">{note}</p>}
+        {reached && <p className="mt-2 inline-block bg-action/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-action">목표 달성</p>}
+      </div>
+    </Link>
+  );
+}
+
 /** 하루 할당량 링. pct가 100이 되면 원이 완전히 채워진다. center는 가운데 표시 문구. */
 function Ring({ pct, center }: { pct: number; center: string }) {
   const r = 46;
@@ -180,10 +270,11 @@ function Ring({ pct, center }: { pct: number; center: string }) {
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - pct / 100)}
-          className={`transition-all duration-700 ${done ? "text-accent" : "text-accent/70"}`}
+          className={`transition-all duration-700 ease-out ${done ? "text-action" : "text-accent"}`}
+          style={{ filter: done ? "drop-shadow(0 0 6px rgba(232,131,58,0.6))" : undefined }}
         />
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center font-mono text-[11px] font-bold leading-tight tabular-nums">
+      <div className="absolute inset-0 flex flex-col items-center justify-center font-mono text-sm font-black leading-tight tabular-nums">
         {center}
       </div>
     </div>

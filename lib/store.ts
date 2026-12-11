@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 
 export type Goal = "cut" | "maintain" | "lean_bulk" | "strength";
 export type Sex = "male" | "female";
@@ -78,6 +78,8 @@ export interface AppData {
   maxes: Partial<Record<LiftKey, number>>; // 1RM 입력값(kg)
   programName: "sl5x5" | "531";
   program531Week: 1 | 2 | 3 | 4;
+  supplements: string[]; // 등록한 영양제 이름
+  supplementLog: Record<string, string[]>; // 날짜(YYYY-MM-DD)별 복용한 영양제 이름
 }
 
 export const EMPTY: AppData = {
@@ -90,6 +92,8 @@ export const EMPTY: AppData = {
   maxes: {},
   programName: "sl5x5",
   program531Week: 1,
+  supplements: [],
+  supplementLog: {},
 };
 
 const KEY = "ironlog-v1";
@@ -191,12 +195,21 @@ export function useAppData() {
     setLoaded(true);
   }, []);
 
+  // 저장은 상태 변경 후 effect에서 한 번만 수행한다. 업데이터 함수 안의 부작용을 없앤다.
+  const dirty = useRef(false);
+  useEffect(() => {
+    if (!dirty.current) return;
+    dirty.current = false;
+    try {
+      localStorage.setItem(KEY, JSON.stringify(data));
+    } catch {
+      // 용량 초과 등 저장 실패는 무시 (다음 변경 때 다시 시도)
+    }
+  }, [data]);
+
   const update = useCallback((fn: (prev: AppData) => AppData) => {
-    setData((prev) => {
-      const next = fn(prev);
-      localStorage.setItem(KEY, JSON.stringify(next));
-      return next;
-    });
+    dirty.current = true;
+    setData((prev) => fn(prev));
   }, []);
 
   return { data, loaded, update };

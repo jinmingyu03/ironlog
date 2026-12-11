@@ -100,6 +100,25 @@ export function targetProtein(p: Profile, weightKg: number): number {
   return Math.round(weightKg * PROTEIN_PER_KG[p.goal]);
 }
 
+/** 목적별 지방 비율 (칼로리 대비). 제작자 설정값이며 엄밀한 근거 수치는 아님 */
+const FAT_PCT: Record<Goal, number> = {
+  cut: 0.25,
+  maintain: 0.25,
+  lean_bulk: 0.25,
+  strength: 0.22,
+};
+
+/**
+ * 탄수화물/지방 목표 (g).
+ * 단백질은 체중당 g 고정, 지방은 목적별 칼로리 비율, 탄수화물은 남은 칼로리로 계산.
+ */
+export function macroTargets(p: Profile, weightKg: number, kcal: number): { protein: number; fat: number; carbs: number } {
+  const protein = targetProtein(p, weightKg);
+  const fat = Math.round((kcal * FAT_PCT[p.goal]) / 9);
+  const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
+  return { protein, fat, carbs };
+}
+
 export const GOAL_LABEL: Record<Goal, string> = {
   cut: "커팅 (체지방 감량)",
   maintain: "유지 (바디 리컴프)",
