@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 export const maxDuration = 60;
 
-const MODEL = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
+const MODEL = process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
 
 const PROMPT = `당신은 한국 식단 영양 분석기입니다.
 사용자 입력(자연어, 여러 음식을 한 줄에 나열, 오타, 줄임말 가능)이나 음식 사진을 보고, 먹은 음식을 항목별로 나눠 영양성분을 추정하세요.
