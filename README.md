@@ -71,8 +71,7 @@ components/
   RestTimer.tsx       휴식 타이머
 lib/
   store.ts            localStorage 저장 훅, 데이터 타입
-  calc.ts             칼로리, 이동평균, 1RM, 컨디션, 유산소, 프로그램 계산
-  foodDb.ts           기본 식품 사전과 텍스트 파서
+  calc.ts             칼로리, 이동평균, 1RM, 컨디션, 유산소, 주간 피드백 계산
 ```
 
 ## 데이터 저장 방식

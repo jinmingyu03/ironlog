@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BIRTH_YEAR_MIN, ageFromBirthYear, todayStr, useAppData, useCurrentYear, type Goal, type Sex } from "@/lib/store";
-import { GOAL_LABEL, WEEKDAY_LABEL, bmr, cheatKcalTarget, pacePlan, targetKcal, targetProtein } from "@/lib/calc";
+import { BIRTH_YEAR_MIN, ageFromBirthYear, todayStr, useAppData, useCurrentYear, useToday, type Goal, type Sex } from "@/lib/store";
+import { GOAL_LABEL, WEEKDAY_LABEL, bmr, cheatKcalTarget, pacePlan, targetKcal, targetProtein, weeklyFeedback } from "@/lib/calc";
 import type { Profile } from "@/lib/store";
 
 const GOALS: Goal[] = ["cut", "maintain", "lean_bulk", "strength"];
@@ -10,6 +10,7 @@ const GOALS: Goal[] = ["cut", "maintain", "lean_bulk", "strength"];
 export default function GoalPage() {
   const { data, loaded, update } = useAppData();
   const currentYear = useCurrentYear();
+  const [today] = useToday();
   const [sex, setSex] = useState<Sex>("male");
   const [birthYear, setBirthYear] = useState(1995);
   const [heightCm, setHeightCm] = useState(175);
@@ -56,9 +57,27 @@ export default function GoalPage() {
   };
   const pace = pacePlan(pacePreviewProfile, weightKg);
 
-  const preview: Profile = pacePreviewProfile;
+  const preview: Profile = { ...pacePreviewProfile, kcalAdjust: data.profile?.kcalAdjust };
   const bmrVal = ready ? Math.round(bmr(preview, weightKg, currentYear)) : null;
   const kcal = ready ? targetKcal(preview, weightKg, currentYear) : null;
+
+  // 주간 피드백: 홈과 같은 기준. 적용 후 7일은 추천을 숨긴다
+  const feedbackRaw = data.profile ? weeklyFeedback(data.profile, data.weights, today) : null;
+  const appliedRecently =
+    !!data.profile?.feedbackAppliedOn &&
+    Date.parse(today) - Date.parse(data.profile.feedbackAppliedOn) < 7 * 86400000;
+  const feedback = appliedRecently ? null : feedbackRaw;
+  const applyFeedback = () => {
+    if (!feedback) return;
+    update((prev) => {
+      if (!prev.profile) return prev;
+      const cur = prev.profile.kcalAdjust ?? 0;
+      return {
+        ...prev,
+        profile: { ...prev.profile, kcalAdjust: cur + feedback.suggestKcal, feedbackAppliedOn: today },
+      };
+    });
+  };
   const cheatKcal = ready && cheatWeekday !== "" ? cheatKcalTarget(preview, weightKg, currentYear) : null;
   const protein = targetProtein(preview, weightKg);
 
@@ -215,6 +234,22 @@ export default function GoalPage() {
           </div>
         </div>
       </section>
+
+      {feedback && (
+        <section className="card space-y-3">
+          <h2 className="font-semibold">주간 피드백</h2>
+          <p className="text-sm text-zinc-300">{feedback.message}</p>
+          <p className="font-mono text-[11px] text-zinc-500">
+            지난 7일 평균 {feedback.avgKg}kg · 직전 7일 {feedback.prevAvgKg}kg
+            {feedback.expectedWeeklyKg !== null && ` · 목표 ${feedback.expectedWeeklyKg > 0 ? "+" : ""}${feedback.expectedWeeklyKg}kg/주`}
+          </p>
+          {feedback.suggestKcal !== 0 && (
+            <button onClick={applyFeedback} className="btn-primary">
+              하루 {feedback.suggestKcal > 0 ? "+" : ""}{feedback.suggestKcal}kcal 적용
+            </button>
+          )}
+        </section>
+      )}
 
       <section className="card">
         <h2 className="mb-4 font-semibold">계산 결과</h2>
