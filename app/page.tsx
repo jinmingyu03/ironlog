@@ -71,8 +71,8 @@ export default function Dashboard() {
           </div>
         </div>
         <ul className="divide-y divide-white/10 border-y border-white/10 font-mono text-xs uppercase tracking-[0.15em] text-zinc-500">
-          {["01 Weight · 7일 추세", "02 Diet · 텍스트 입력", "03 Workout · 5x5 / 5-3-1", "04 Recovery · 컨디션 신호등", "05 Cardio · 페이백", "06 Calendar · 과거 기록"].map((t) => (
-            <li key={t} className="py-3">{t}</li>
+          {["01 Weight · 7일 추세", "02 Diet · 텍스트 입력", "03 Workout · 스트렝스 5x5", "04 Recovery · 컨디션 신호등", "05 Cardio · 페이백", "06 Calendar · 과거 기록"].map((t, i) => (
+            <li key={t} className="reveal py-3" style={{ animationDelay: `${i * 80}ms` }}>{t}</li>
           ))}
         </ul>
       </section>
