@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useAppData, useToday } from "@/lib/store";
@@ -24,22 +24,22 @@ export default function Dashboard() {
     return (
       <section className="grid gap-12 py-10 lg:grid-cols-[1.4fr_1fr] lg:items-end">
         <div>
-          <p className="eyebrow">Strength 쨌 Log 쨌 Repeat</p>
+          <p className="eyebrow">Strength · Log · Repeat</p>
           <h1 className="page-title">
             Lift.<br />
             Log.<br />
             <span className="text-accent">Repeat.</span>
           </h1>
           <p className="page-sub">
-            泥댁쨷, ?앸떒, ?대룞, 而⑤뵒?? ?좎궛?뚮? ??怨녹뿉 紐⑥쓭?덈떎. 紐⑹쟻??留욌뒗 移쇰줈由ъ? ?⑤갚吏?紐⑺몴瑜?怨꾩궛?섍퀬, 湲곕줉???볦씪?섎줉 ?ㅼ쓬 ?명듃媛 ?좊챸?댁쭛?덈떎.
+            체중, 식단, 운동, 컨디션, 유산소를 한 곳에 모읍니다. 목적에 맞는 칼로리와 단백질 목표를 계산하고, 기록이 쌓일수록 다음 세트가 선명해집니다.
           </p>
           <div className="mt-10 flex flex-wrap gap-3">
-            <Link href="/goal" className="btn-primary">Set goal ??/Link>
+            <Link href="/goal" className="btn-primary">Set goal →</Link>
             <Link href="/backup" className="btn-ghost">Import data</Link>
           </div>
         </div>
         <ul className="divide-y divide-white/10 border-y border-white/10 font-mono text-xs uppercase tracking-[0.15em] text-zinc-500">
-          {["01 Weight 쨌 7??異붿꽭", "02 Diet 쨌 AI ?낅젰", "03 Workout 쨌 5x5 / 5-3-1", "04 Recovery 쨌 而⑤뵒???좏샇??, "05 Cardio 쨌 ?섏씠諛?, "06 Calendar 쨌 怨쇨굅 湲곕줉"].map((t) => (
+          {["01 Weight · 7일 추세", "02 Diet · AI 입력", "03 Workout · 5x5 / 5-3-1", "04 Recovery · 컨디션 신호등", "05 Cardio · 페이백", "06 Calendar · 과거 기록"].map((t) => (
             <li key={t} className="py-3">{t}</li>
           ))}
         </ul>
@@ -93,17 +93,17 @@ export default function Dashboard() {
         <Metric href="/diet" label="Protein" value={Math.round(proteinEaten)} unit={`/ ${proteinGoal ?? "-"} g`} pct={pct(proteinEaten, proteinGoal)} />
         <Link href="/weight" className="group bg-black p-6 transition hover:bg-white/[0.03]">
           <p className="label">Weight</p>
-          <p className="stat-value">{latest ? latest.weightKg : "??}<span className="ml-1 text-base text-zinc-600">kg</span></p>
+          <p className="stat-value">{latest ? latest.weightKg : "—"}<span className="ml-1 text-base text-zinc-600">kg</span></p>
           <p className="mt-3 font-mono text-[11px] text-zinc-500">
-            {lastMa ? `7d avg ${lastMa}` : "湲곕줉 ?꾩슂"}
-            {trend !== null && <span className={trend <= 0 ? " text-accent" : " text-action"}> 쨌 {trend > 0 ? "+" : ""}{trend}/wk</span>}
+            {lastMa ? `7d avg ${lastMa}` : "기록 필요"}
+            {trend !== null && <span className={trend <= 0 ? " text-accent" : " text-rose-400"}> · {trend > 0 ? "+" : ""}{trend}/wk</span>}
           </p>
         </Link>
         <Link href="/sleep" className="group bg-black p-6 transition hover:bg-white/[0.03]">
           <p className="label">Recovery</p>
-          <p className="stat-value">{score ?? "??}<span className="ml-1 text-base text-zinc-600">/100</span></p>
+          <p className="stat-value">{score ?? "—"}<span className="ml-1 text-base text-zinc-600">/100</span></p>
           <p className="mt-3 font-mono text-[11px] text-zinc-500">
-            {light ? `${light.emoji} ${light.adjustPct === 0 ? "紐⑺몴 以묐웾 ?좎?" : `紐⑺몴 以묐웾 ${light.adjustPct}%`}` : "泥댄겕????}
+            {light ? `${light.emoji} ${light.adjustPct === 0 ? "목표 중량 유지" : `목표 중량 ${light.adjustPct}%`}` : "체크인 전"}
           </p>
         </Link>
       </section>
@@ -112,22 +112,22 @@ export default function Dashboard() {
         <Link href="/workout" className="group bg-black p-8 transition hover:bg-white/[0.03]">
           <p className="label">Workout</p>
           {todaySets.length === 0 ? (
-            <p className="mt-3 text-sm text-zinc-500">?ㅻ뒛 湲곕줉???명듃媛 ?놁뒿?덈떎.</p>
+            <p className="mt-3 text-sm text-zinc-500">오늘 기록된 세트가 없습니다.</p>
           ) : (
             <p className="mt-3 font-mono text-sm text-zinc-300">
-              <span className="text-4xl font-bold text-zinc-100">{todaySets.length}</span> sets 쨌 volume <span className="text-accent">{volume.toLocaleString()} kg</span>
+              <span className="text-4xl font-bold text-zinc-100">{todaySets.length}</span> sets · volume <span className="text-accent">{volume.toLocaleString()} kg</span>
             </p>
           )}
-          <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.15em] text-zinc-600 group-hover:text-accent">Open ??/p>
+          <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.15em] text-zinc-600 group-hover:text-accent">Open →</p>
         </Link>
         <Link href="/cardio" className="group bg-black p-8 transition hover:bg-white/[0.03]">
-          <p className="label">Cardio 쨌 Carb payback</p>
+          <p className="label">Cardio · Carb payback</p>
           <p className="mt-3 font-mono text-sm text-zinc-300">
             burned <span className="text-zinc-100">{burned} kcal</span>
-            {payback > 0 && <> 쨌 +<span className="text-accent">{payback} g</span> carbs</>}
+            {payback > 0 && <> · +<span className="text-accent">{payback} g</span> carbs</>}
           </p>
-          {burned === 0 && <p className="mt-3 text-sm text-zinc-500">?ㅻ뒛 ?좎궛??湲곕줉???놁뒿?덈떎.</p>}
-          <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.15em] text-zinc-600 group-hover:text-accent">Open ??/p>
+          {burned === 0 && <p className="mt-3 text-sm text-zinc-500">오늘 유산소 기록이 없습니다.</p>}
+          <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.15em] text-zinc-600 group-hover:text-accent">Open →</p>
         </Link>
       </section>
     </div>
