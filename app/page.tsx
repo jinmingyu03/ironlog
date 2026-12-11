@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import LandingHero from "@/components/LandingHero";
+import DailyCheckin from "@/components/DailyCheckin";
 import { useCountUp } from "@/lib/useCountUp";
 import { useAppData, useCurrentYear, useToday } from "@/lib/store";
 import {
@@ -50,12 +51,15 @@ export default function Dashboard() {
     update((prev) => ({ ...prev, supplements: prev.supplements.filter((n) => n !== name) }));
   };
 
+  const checkin = <DailyCheckin today={today} loaded={loaded} data={data} update={update} />;
+
   if (!profile) {
     const todaySetsNoProfile = sets.filter((s) => s.date === today);
     const volumeNoProfile = Math.round(todaySetsNoProfile.reduce((s, x) => s + x.weightKg * x.reps, 0));
     const sumMeal = (k: "kcal" | "carbsG" | "proteinG" | "fatG") => todayMeals.reduce((s, m) => s + m[k], 0);
     return (
       <div className="space-y-12">
+        {checkin}
         <LandingHero />
         <section className="grid gap-px bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
           <Link href="/workout" className="group bg-black p-6 transition hover:bg-white/[0.03]">
@@ -118,6 +122,7 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-14">
+      {checkin}
       <section className="grid gap-8 border-b border-white/10 pb-12 lg:grid-cols-[1fr_auto] lg:items-end">
         <div>
           <p className="eyebrow">{today}</p>
@@ -133,7 +138,7 @@ export default function Dashboard() {
       </section>
 
       <section className="grid gap-px bg-white/10 md:grid-cols-2 xl:grid-cols-4">
-        <MacroRing href="/diet" label="Calories" eaten={kcalEaten} goal={kcalGoal} unit="kcal" />
+        <MacroRing href="/diet" label="하루 섭취 목표" eaten={kcalEaten} goal={kcalGoal} unit="kcal" />
         <MacroRing href="/diet" label="Carbs" eaten={carbsEaten} goal={carbsGoal} unit="g" note={payback > 0 ? `유산소 +${payback}g 포함` : undefined} />
         <MacroRing href="/diet" label="Protein" eaten={proteinEaten} goal={proteinGoal} unit="g" />
         <MacroRing href="/diet" label="Fat" eaten={fatEaten} goal={fatGoal} unit="g" />
