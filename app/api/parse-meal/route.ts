@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { parseLocal } from "@/lib/foodDb";
 
 type Body = { text?: string };
 
@@ -29,7 +28,7 @@ async function parseWithLlm(text: string): Promise<LlmItem[] | null> {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({
-      model: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
+      model: process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite",
       response_format: { type: "json_object" },
       temperature: 0,
       messages: [
@@ -48,7 +47,7 @@ async function parseWithLlm(text: string): Promise<LlmItem[] | null> {
   return parsed.items.filter((it) => it && typeof it.name === "string");
 }
 
-/** LLM 키가 있으면 문맥을 읽어 분석하고, 없거나 실패하면 내장 사전으로 계산한다. */
+/** Gemini로 문맥을 읽어 분석한다. 키가 없거나 실패하면 조용히 넘기지 않고 오류를 돌려준다. */
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as Body;
   const text = body.text?.trim() ?? "";
@@ -56,22 +55,28 @@ export async function POST(req: Request) {
   if (!text) {
     return NextResponse.json({ error: "입력된 텍스트가 없습니다." }, { status: 400 });
   }
-
-  try {
-    const llm = await parseWithLlm(text);
-    if (llm && llm.length > 0) {
-      return NextResponse.json({
-        items: llm.map((it) => ({ ...it, source: "llm" })),
-        notice: "AI가 문맥을 읽어 계산한 추정치입니다. 실제 제품 영양성분과 다르면 아래에서 수정해 주세요.",
-      });
-    }
-  } catch {
-    // 실패하면 내장 사전으로 넘어간다
+  if (!process.env.GEMINI_API_KEY) {
+    return NextResponse.json(
+      { error: "GEMINI_API_KEY가 설정되지 않았습니다. 환경 변수를 확인해 주세요." },
+      { status: 503 },
+    );
   }
 
-  const items = parseLocal(text);
+  let llm: LlmItem[] | null;
+  try {
+    llm = await parseWithLlm(text);
+  } catch {
+    return NextResponse.json({ error: "AI 분석 중 오류가 났습니다. 잠시 후 다시 시도해 주세요." }, { status: 502 });
+  }
+  if (!llm) {
+    return NextResponse.json({ error: "AI 응답을 읽지 못했습니다. 잠시 후 다시 시도해 주세요." }, { status: 502 });
+  }
+  if (llm.length === 0) {
+    return NextResponse.json({ error: "음식을 찾지 못했습니다. 다르게 적어 주세요." }, { status: 422 });
+  }
+
   return NextResponse.json({
-    items,
-    notice: "AI 분석을 쓸 수 없어 기본 식품 사전으로 계산했습니다. 사전에 없는 음식은 빠질 수 있으니 확인해 주세요.",
+    items: llm.map((it) => ({ ...it, source: "llm" })),
+    notice: "AI가 문맥을 읽어 계산한 추정치입니다. 실제 제품 영양성분과 다르면 아래에서 수정해 주세요.",
   });
 }
