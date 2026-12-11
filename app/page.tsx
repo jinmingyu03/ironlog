@@ -11,6 +11,7 @@ import {
   carbPaybackG,
   conditionScore,
   dailyKcalTarget,
+  goalStatus,
   macroTargets,
   movingAverage,
   targetProtein,
@@ -247,8 +248,8 @@ function MacroRing({
 }) {
   const rounded = Math.round(eaten);
   const p = goal ? Math.min(100, Math.round((eaten / goal) * 100)) : 0;
-  const reached = goal !== null && goal > 0 && eaten >= goal && eaten > 0;
-  const over = goal !== null && eaten > goal;
+  const status = goalStatus(eaten, goal);
+  const diff = goal !== null ? Math.round(eaten - goal) : 0;
   return (
     <Link
       href={href}
@@ -261,10 +262,15 @@ function MacroRing({
         <p className="font-mono text-4xl font-black tabular-nums tracking-tight">{rounded}</p>
         <p className="mt-2 font-mono text-[11px] text-zinc-500">
           / {goal ?? "-"} {unit}
-          {over && goal !== null && <span className="text-rose-400"> · +{Math.round(eaten - goal)}</span>}
+          {status === "초과" && <span className="text-action"> · +{diff}</span>}
+          {status === "부족" && <span className="text-action"> · {diff}</span>}
         </p>
         {note && <p className="mt-1 font-mono text-[10px] text-zinc-600">{note}</p>}
-        {reached && <p className="mt-2 inline-block bg-action/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-action">목표 달성</p>}
+        {status && (
+          <p className="mt-2 inline-block bg-action/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-action">
+            {status === "달성" ? "목표 달성" : status}
+          </p>
+        )}
       </div>
     </Link>
   );
@@ -274,7 +280,6 @@ function MacroRing({
 function Ring({ pct, center }: { pct: number; center: string }) {
   const r = 46;
   const c = 2 * Math.PI * r;
-  const done = pct >= 100;
   return (
     <div className="relative h-28 w-28 shrink-0">
       <svg viewBox="0 0 110 110" className="h-full w-full -rotate-90">
@@ -287,7 +292,7 @@ function Ring({ pct, center }: { pct: number; center: string }) {
           stroke="currentColor"
           strokeWidth="8"
           strokeLinecap="round"
-          className={`ring-progress ${done ? "text-action" : "text-accent"}`}
+          className="ring-progress text-action"
           style={{
             "--ring-len": c,
             "--ring-off": c * (1 - Math.min(100, Math.max(0, pct)) / 100),

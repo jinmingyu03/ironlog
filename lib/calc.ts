@@ -182,6 +182,18 @@ export function trafficLight(score: number): Light {
   return { color: "red", emoji: "🔴", label: "회복 필요 · 디로드 권장", adjustPct: -10, restExtraSec: 60 };
 }
 
+/** 목표 대비 상태. 목표의 ±10% 안이면 달성, 넘으면 초과, 아래면 부족. 목표가 없으면 null. */
+export type GoalStatus = "달성" | "초과" | "부족";
+export const GOAL_TOLERANCE = 0.1;
+
+export function goalStatus(eaten: number, goal: number | null | undefined): GoalStatus | null {
+  if (goal === null || goal === undefined || goal <= 0) return null;
+  const ratio = eaten / goal;
+  if (ratio > 1 + GOAL_TOLERANCE) return "초과";
+  if (ratio < 1 - GOAL_TOLERANCE) return "부족";
+  return "달성";
+}
+
 export function clamp(v: number, lo: number, hi: number) {
   return Math.min(hi, Math.max(lo, v));
 }

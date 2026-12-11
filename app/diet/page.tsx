@@ -3,7 +3,7 @@
 import { useState } from "react";
 import EmptyState from "@/components/EmptyState";
 import { useAppData, useCurrentYear, useToday, uid, type MealEntry } from "@/lib/store";
-import { dailyKcalTarget, targetProtein } from "@/lib/calc";
+import { dailyKcalTarget, goalStatus, macroTargets, targetProtein } from "@/lib/calc";
 import AiMealInput, { type ParsedMeal } from "@/components/AiMealInput";
 
 const EMPTY = { name: "", kcal: "", carbsG: "", proteinG: "", fatG: "" };
@@ -26,6 +26,8 @@ export default function DietPage() {
   const kcalGoal =
     data.profile && latest && year && date ? dailyKcalTarget(data.profile, latest.weightKg, year, date) : null;
   const proteinGoal = data.profile && latest ? targetProtein(data.profile, latest.weightKg) : null;
+  const macros =
+    data.profile && latest && kcalGoal !== null ? macroTargets(data.profile, latest.weightKg, kcalGoal) : null;
 
   const setField = (k: keyof typeof EMPTY, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -108,9 +110,9 @@ export default function DietPage() {
 
       <section className="card grid gap-4 sm:grid-cols-4">
         <MacroBar label="칼로리" value={sum("kcal")} goal={kcalGoal} unit="kcal" />
-        <MacroBar label="탄수화물" value={sum("carbsG")} goal={null} unit="g" />
+        <MacroBar label="탄수화물" value={sum("carbsG")} goal={macros?.carbs ?? null} unit="g" />
         <MacroBar label="단백질" value={sum("proteinG")} goal={proteinGoal} unit="g" />
-        <MacroBar label="지방" value={sum("fatG")} goal={null} unit="g" />
+        <MacroBar label="지방" value={sum("fatG")} goal={macros?.fat ?? null} unit="g" />
       </section>
 
       <section className="card">
@@ -172,15 +174,23 @@ function NumField({ id, label, value, onChange }: { id: string; label: string; v
 
 function MacroBar({ label, value, goal, unit }: { label: string; value: number; goal: number | null; unit: string }) {
   const pct = goal ? Math.min(100, Math.round((value / goal) * 100)) : null;
+  const status = goalStatus(value, goal);
+  const diff = goal !== null ? Math.round(value - goal) : 0;
   return (
     <div>
       <p className="text-xs text-zinc-400">{label}</p>
       <p className="mt-1 text-lg font-bold tabular-nums">
         {Math.round(value)}
-        <span className="text-xs text-zinc-500"> / {goal ?? "-"} {unit}</span>
+        <span className="text-xs text-zinc-500"> / {goal === null ? "-" : Math.round(goal)} {unit}</span>
       </p>
+      {status && (
+        <p className="mt-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-action">
+          {status === "달성" ? "목표 달성" : status}
+          {status !== "달성" && ` ${diff > 0 ? "+" : ""}${diff}${unit}`}
+        </p>
+      )}
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-zinc-800">
-        <div className="h-full bg-[#e8833a] transition-all" style={{ width: `${pct ?? 0}%` }} />
+        <div className="h-full bg-action transition-all" style={{ width: `${pct ?? 0}%` }} />
       </div>
     </div>
   );
