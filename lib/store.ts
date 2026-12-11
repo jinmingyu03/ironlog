@@ -4,6 +4,8 @@ import { useEffect, useState, useCallback } from "react";
 
 export type Goal = "cut" | "maintain" | "lean_bulk" | "strength";
 export type Sex = "male" | "female";
+export type CardioType = "run" | "stairs" | "incline" | "cycle";
+export type LiftKey = "squat" | "bench" | "deadlift" | "ohp";
 
 export interface Profile {
   sex: Sex;
@@ -37,15 +39,47 @@ export interface WorkoutSet {
   restSec: number;
 }
 
+export interface SleepEntry {
+  id: string;
+  date: string;
+  hours: number;
+  fatigue: number; // 1(매우 낮음) ~ 5(매우 높음)
+  soreness: number; // 1(없음) ~ 5(심함)
+}
+
+export interface CardioEntry {
+  id: string;
+  date: string;
+  type: CardioType;
+  minutes: number;
+  kcal: number;
+}
+
 export interface AppData {
   profile: Profile | null;
   weights: WeightEntry[];
   meals: MealEntry[];
   sets: WorkoutSet[];
+  sleep: SleepEntry[];
+  cardio: CardioEntry[];
+  maxes: Partial<Record<LiftKey, number>>; // 1RM 입력값(kg)
+  programName: "sl5x5" | "531";
+  program531Week: 1 | 2 | 3 | 4;
 }
 
+export const EMPTY: AppData = {
+  profile: null,
+  weights: [],
+  meals: [],
+  sets: [],
+  sleep: [],
+  cardio: [],
+  maxes: {},
+  programName: "sl5x5",
+  program531Week: 1,
+};
+
 const KEY = "ironlog-v1";
-const EMPTY: AppData = { profile: null, weights: [], meals: [], sets: [] };
 
 export function todayStr(): string {
   const d = new Date();
