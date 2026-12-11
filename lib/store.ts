@@ -75,7 +75,8 @@ export interface AppData {
   sets: WorkoutSet[];
   sleep: SleepEntry[];
   cardio: CardioEntry[];
-  maxes: Partial<Record<LiftKey, number>>; // 1RM 입력값(kg)
+  maxes: Partial<Record<LiftKey, number>>; // 1RM 입력값(kg) - 5/3/1 기준
+  workingWeights: Partial<Record<LiftKey, number>>; // 5x5 시작 작업 중량(kg) - 실제로 드는 무게
   programName: "sl5x5" | "531";
   program531Week: 1 | 2 | 3 | 4;
   supplements: string[]; // 등록한 영양제 이름
@@ -90,6 +91,7 @@ export const EMPTY: AppData = {
   sleep: [],
   cardio: [],
   maxes: {},
+  workingWeights: {},
   programName: "sl5x5",
   program531Week: 1,
   supplements: [],

@@ -1,4 +1,4 @@
-import { ageFromBirthYear, type CardioType, type Goal, type LiftKey, type Profile, type WeightEntry } from "./store";
+import { ageFromBirthYear, type CardioType, type Goal, type LiftKey, type Profile, type WeightEntry, type WorkoutSet } from "./store";
 
 /* ---------- 기초대사 / 목표 칼로리 ---------- */
 
@@ -236,7 +236,7 @@ export function roundPlate(kg: number): number {
 
 /** StrongLifts 5x5: 종목당 5세트 x 5회, 작업 중량 기준 */
 export function sl5x5Plan(workingWeights: Partial<Record<LiftKey, number>>): PlannedSet[] {
-  const lifts: LiftKey[] = ["squat", "bench", "deadlift"];
+  const lifts: LiftKey[] = ["squat", "bench", "deadlift", "ohp"];
   const out: PlannedSet[] = [];
   for (const k of lifts) {
     const w = workingWeights[k];
@@ -246,6 +246,52 @@ export function sl5x5Plan(workingWeights: Partial<Record<LiftKey, number>>): Pla
     }
   }
   return out;
+}
+
+/** 5x5 종목별 증량 폭 (kg) */
+const SL_INCREMENT: Record<LiftKey, number> = { squat: 5, bench: 2.5, deadlift: 5, ohp: 2.5 };
+
+export interface ProgressionSuggestion {
+  next: number;
+  reason: string;
+}
+
+/**
+ * StrongLifts 5x5 다음 작업 중량 제안.
+ * - 최근 세션이 5세트 모두 5회 이상 성공 → 증량
+ * - 실패 → 같은 무게 유지, 3회 연속 실패 → 10% 감량
+ * 현재 작업 중량과 같은 무게의 기록만 본다. 기록이 없으면 null.
+ */
+export function sl5x5Suggest(
+  lift: LiftKey,
+  currentKg: number,
+  sets: Pick<WorkoutSet, "date" | "exercise" | "weightKg" | "reps">[],
+): ProgressionSuggestion | null {
+  const target = roundPlate(currentKg);
+  const name = LIFT_LABEL[lift];
+  const byDate = new Map<string, { weightKg: number; reps: number }[]>();
+  for (const s of sets) {
+    if (s.exercise !== name || roundPlate(s.weightKg) !== target) continue;
+    const arr = byDate.get(s.date) ?? [];
+    arr.push(s);
+    byDate.set(s.date, arr);
+  }
+  const sessions = [...byDate.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([, v]) => v);
+  if (sessions.length === 0) return null;
+
+  const passed = (s: { reps: number }[]) => s.length >= 5 && s.every((x) => x.reps >= 5);
+
+  if (passed(sessions[0])) {
+    const inc = SL_INCREMENT[lift];
+    return { next: roundPlate(target + inc), reason: `최근 5×5 성공 → +${inc}kg` };
+  }
+  let fails = 0;
+  for (const s of sessions) {
+    if (passed(s)) break;
+    fails++;
+  }
+  if (fails >= 3) return { next: roundPlate(target * 0.9), reason: "3회 연속 실패 → 10% 감량" };
+  return { next: target, reason: `최근 ${fails}회 실패 → 같은 무게 유지` };
 }
 
 /** Wendler 5/3/1: 훈련 맥스(1RM의 90%) 기준 주차별 세트 */
