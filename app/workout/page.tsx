@@ -25,7 +25,8 @@ export default function WorkoutPage() {
   const [err, setErr] = useState("");
   const [mode, setMode] = useState<"direct" | "oneRm">("direct");
   const [view, setView] = useState<"strength" | "free">("strength");
-  const [failRepsByLift, setFailRepsByLift] = useState<Partial<Record<LiftKey, string>>>({});
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState({ weightKg: "", reps: "" });
   const [oneRm, setOneRm] = useState<Partial<Record<LiftKey, string>>>({});
 
   if (!loaded) return <p className="text-zinc-500">불러오는 중...</p>;
@@ -77,6 +78,22 @@ export default function WorkoutPage() {
 
   const remove = (id: string) =>
     update((prev) => ({ ...prev, sets: prev.sets.filter((s) => s.id !== id) }));
+
+  const startEdit = (s: { id: string; weightKg: number; reps: number }) => {
+    setEditingId(s.id);
+    setEditDraft({ weightKg: String(s.weightKg), reps: String(s.reps) });
+  };
+
+  const saveEdit = (id: string) => {
+    const w = Number(editDraft.weightKg);
+    const r = Number(editDraft.reps);
+    if (!w || w <= 0 || !r || r <= 0) return;
+    update((prev) => ({
+      ...prev,
+      sets: prev.sets.map((s) => (s.id === id ? { ...s, weightKg: w, reps: r } : s)),
+    }));
+    setEditingId(null);
+  };
 
   const pctLabel = Math.round(WORKING_PCT * 100);
 
@@ -199,7 +216,7 @@ export default function WorkoutPage() {
             if (!w) return null;
             const kg = roundPlate(w);
             const todays = daySets.filter((s) => s.exercise === LIFT_LABEL[k] && roundPlate(s.weightKg) === kg);
-            const failReps = Number(failRepsByLift[k] ?? 4);
+            const failReps = data.failReps[k] ?? 4;
             return (
               <div key={k} className="rounded-xl border border-zinc-800 p-4 space-y-3">
                 <div className="flex items-center justify-between">
@@ -211,8 +228,11 @@ export default function WorkoutPage() {
                       min={0}
                       max={4}
                       className="input !w-16 !py-1"
-                      value={failRepsByLift[k] ?? 4}
-                      onChange={(e) => setFailRepsByLift((prev) => ({ ...prev, [k]: e.target.value }))}
+                      value={data.failReps[k] ?? 4}
+                      onChange={(e) => {
+                        const v = Math.min(4, Math.max(0, Math.floor(Number(e.target.value) || 0)));
+                        update((prev) => ({ ...prev, failReps: { ...prev.failReps, [k]: v } }));
+                      }}
                     />
                   </label>
                 </div>
@@ -315,17 +335,32 @@ export default function WorkoutPage() {
               <p className="text-sm text-zinc-500">이 날짜의 세트가 없습니다.</p>
             ) : (
               <ul className="divide-y divide-zinc-800">
-                {daySets.map((s, i) => (
-                  <li key={s.id} className="flex items-center justify-between py-3 text-sm">
-                    <span>
-                      <span className="mr-2 text-zinc-500">{i + 1}.</span>
+                {daySets.map((s, i) =>
+                  editingId === s.id ? (
+                    <li key={s.id} className="grid gap-2 py-3 text-sm sm:grid-cols-[1fr_100px_100px_auto] sm:items-center">
                       <span className="font-medium">{s.exercise}</span>
-                      <span className="ml-3 tabular-nums">{s.weightKg}kg × {s.reps}</span>
-                      <span className="ml-3 text-xs text-zinc-500">e1RM {e1rm(s.weightKg, s.reps)}kg</span>
-                    </span>
-                    <button onClick={() => remove(s.id)} className="text-xs text-red-400 hover:underline">삭제</button>
-                  </li>
-                ))}
+                      <input type="number" step="0.5" className="input !py-1" value={editDraft.weightKg} onChange={(e) => setEditDraft((d) => ({ ...d, weightKg: e.target.value }))} aria-label="중량" />
+                      <input type="number" className="input !py-1" value={editDraft.reps} onChange={(e) => setEditDraft((d) => ({ ...d, reps: e.target.value }))} aria-label="반복" />
+                      <span className="flex gap-3">
+                        <button onClick={() => saveEdit(s.id)} className="text-xs text-action hover:underline">저장</button>
+                        <button onClick={() => setEditingId(null)} className="text-xs text-zinc-500 hover:underline">취소</button>
+                      </span>
+                    </li>
+                  ) : (
+                    <li key={s.id} className="flex items-center justify-between py-3 text-sm">
+                      <span>
+                        <span className="mr-2 text-zinc-500">{i + 1}.</span>
+                        <span className="font-medium">{s.exercise}</span>
+                        <span className="ml-3 tabular-nums">{s.weightKg}kg × {s.reps}</span>
+                        <span className="ml-3 text-xs text-zinc-500">e1RM {e1rm(s.weightKg, s.reps)}kg</span>
+                      </span>
+                      <span className="flex gap-3">
+                        <button onClick={() => startEdit(s)} className="text-xs text-zinc-400 hover:underline">수정</button>
+                        <button onClick={() => remove(s.id)} className="text-xs text-red-400 hover:underline">삭제</button>
+                      </span>
+                    </li>
+                  ),
+                )}
               </ul>
             )}
           </div>
