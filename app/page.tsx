@@ -296,7 +296,7 @@ function Ring({ pct, center }: { pct: number; center: string }) {
           style={{
             "--ring-len": c,
             "--ring-off": c * (1 - Math.min(100, Math.max(0, pct)) / 100),
-            filter: done ? "drop-shadow(0 0 6px rgba(232,131,58,0.6))" : undefined,
+            filter: pct >= 100 ? "drop-shadow(0 0 6px rgba(232,131,58,0.6))" : undefined,
           } as React.CSSProperties}
         />
       </svg>
