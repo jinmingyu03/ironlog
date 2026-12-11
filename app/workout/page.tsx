@@ -91,7 +91,7 @@ export default function WorkoutPage() {
 
       <section className="card space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="section-title !mb-0">StrongLifts 5x5</h2>
+          <h2 className="section-title !mb-0">스트렝스 5x5 (스쿼트·벤치·데드·OHP)</h2>
           <div className="flex gap-2">
             {(["direct", "oneRm"] as const).map((m) => (
               <button
@@ -244,7 +244,8 @@ export default function WorkoutPage() {
       <section className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">
           <div className="card">
-            <h2 className="section-title">직접 세트 추가</h2>
+            <h2 className="section-title">자유 기록 (모든 종목)</h2>
+            <p className="mb-4 text-xs text-zinc-500">5x5와 무관한 종목도 여기서 기록합니다. 종목명은 직접 입력할 수 있습니다.</p>
             <div className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_1fr_auto] sm:items-end">
               <div>
                 <label className="label" htmlFor="wodate">날짜</label>
@@ -254,7 +255,9 @@ export default function WorkoutPage() {
                 <label className="label" htmlFor="ex">종목</label>
                 <input id="ex" list="exlist" className="input" value={exercise} onChange={(e) => setExercise(e.target.value)} />
                 <datalist id="exlist">
-                  {LIFTS.map((k) => <option key={k} value={LIFT_LABEL[k]} />)}
+                  {[...LIFTS.map((k) => LIFT_LABEL[k]), "체스트프레스", "바벨로우", "랫풀다운", "덤벨프레스", "레그프레스", "사이드 레터럴 레이즈", "바벨 컬", "트라이셉스 푸시다운"].map((n) => (
+                    <option key={n} value={n} />
+                  ))}
                 </datalist>
               </div>
               <div>
