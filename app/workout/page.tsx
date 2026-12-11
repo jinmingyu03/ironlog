@@ -17,6 +17,77 @@ import {
 
 const LIFTS: LiftKey[] = ["squat", "bench", "deadlift", "ohp"];
 
+/** 5x5 종목별 작업 중량 추이. 날짜별로 그 날 기록한 최대 중량을 한 점으로 그린다. */
+function WorkingTrend({ sets }: { sets: { date: string; exercise: string; weightKg: number; reps: number }[] }) {
+  const byLift = LIFTS.map((k) => {
+    const name = LIFT_LABEL[k];
+    const perDay = new Map<string, number>();
+    for (const s of sets) {
+      if (s.exercise !== name || s.reps < 5) continue;
+      perDay.set(s.date, Math.max(perDay.get(s.date) ?? 0, s.weightKg));
+    }
+    const points = [...perDay.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    return { k, name, points };
+  }).filter((l) => l.points.length > 0);
+
+  if (byLift.length === 0) {
+    return (
+      <section className="card">
+        <h2 className="section-title">중량 추이</h2>
+        <p className="text-sm text-zinc-500">5회 이상 성공한 기록이 쌓이면 종목별 추이가 나타납니다.</p>
+      </section>
+    );
+  }
+
+  const W = 640;
+  const H = 200;
+  const PAD = 28;
+  const allW = byLift.flatMap((l) => l.points.map((p) => p[1]));
+  const minW = Math.min(...allW);
+  const maxW = Math.max(...allW);
+  const span = Math.max(1, maxW - minW);
+  const COLORS = ["#e8833a", "#ededed", "#71717a", "#38bdf8"];
+
+  return (
+    <section className="card space-y-4">
+      <h2 className="section-title">중량 추이</h2>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="종목별 작업 중량 추이">
+        <line x1={PAD} x2={W - PAD} y1={H - PAD} y2={H - PAD} stroke="#27272a" />
+        {byLift.map((l, idx) => {
+          const n = l.points.length;
+          const pts = l.points.map(([date, w], i) => {
+            const x = n === 1 ? W / 2 : PAD + (i / (n - 1)) * (W - PAD * 2);
+            const y = H - PAD - ((w - minW) / span) * (H - PAD * 2);
+            return { x, y, date, w };
+          });
+          const path = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+          return (
+            <g key={l.k}>
+              <path d={path} fill="none" stroke={COLORS[idx % COLORS.length]} strokeWidth={2.5} />
+              {pts.map((p) => (
+                <circle key={p.date} cx={p.x} cy={p.y} r={3.5} fill={COLORS[idx % COLORS.length]}>
+                  <title>{`${l.name} ${p.date} ${p.w}kg`}</title>
+                </circle>
+              ))}
+            </g>
+          );
+        })}
+      </svg>
+      <ul className="flex flex-wrap gap-4 text-xs text-zinc-400">
+        {byLift.map((l, idx) => {
+          const last = l.points[l.points.length - 1][1];
+          return (
+            <li key={l.k} className="flex items-center gap-2">
+              <span className="inline-block h-2 w-4" style={{ background: COLORS[idx % COLORS.length] }} />
+              {l.name} <span className="tabular-nums text-zinc-200">{last}kg</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export default function WorkoutPage() {
   const { data, loaded, update } = useAppData();
   const [date, setDate] = useToday();
@@ -296,6 +367,8 @@ export default function WorkoutPage() {
         </div>
       </section>
       )}
+
+      {view === "strength" && <WorkingTrend sets={data.sets} />}
 
       {view === "free" && (
       <section className="grid gap-6 lg:grid-cols-[1fr_320px]">

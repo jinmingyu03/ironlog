@@ -147,6 +147,8 @@ export default function Dashboard() {
         </Link>
       </section>
 
+      <WeekSummary sets={sets} cardio={cardio} meals={meals} today={today} />
+
       <section className="space-y-4 border border-white/10 p-6">
         <div className="flex items-center justify-between">
           <p className="label">Supplements · 오늘 복용</p>
@@ -285,6 +287,55 @@ function Ring({ pct, center }: { pct: number; center: string }) {
         {center}
       </div>
     </div>
+  );
+}
+
+/** 최근 7일(오늘 포함) 요약: 운동 세트, 유산소 분, 식단 기록 일수 */
+function WeekSummary({
+  sets,
+  cardio,
+  meals,
+  today,
+}: {
+  sets: { date: string; weightKg: number; reps: number }[];
+  cardio: { date: string; minutes: number }[];
+  meals: { date: string }[];
+  today: string;
+}) {
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(today + "T00:00:00");
+    d.setDate(d.getDate() - (6 - i));
+    return d.toISOString().slice(0, 10);
+  });
+  const inWeek = (date: string) => days.includes(date);
+  const setCount = sets.filter((s) => inWeek(s.date)).length;
+  const volume = Math.round(sets.filter((s) => inWeek(s.date)).reduce((s, x) => s + x.weightKg * x.reps, 0));
+  const cardioMin = cardio.filter((c) => inWeek(c.date)).reduce((s, c) => s + c.minutes, 0);
+  const mealDays = new Set(meals.filter((m) => inWeek(m.date)).map((m) => m.date)).size;
+
+  return (
+    <section className="grid gap-px bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="bg-black p-6">
+        <p className="label">Week · 세트</p>
+        <p className="stat-value">{setCount}</p>
+        <p className="mt-2 font-mono text-[11px] text-zinc-500">최근 7일</p>
+      </div>
+      <div className="bg-black p-6">
+        <p className="label">Week · 볼륨</p>
+        <p className="stat-value">{volume.toLocaleString()}</p>
+        <p className="mt-2 font-mono text-[11px] text-zinc-500">kg × 횟수 합계</p>
+      </div>
+      <div className="bg-black p-6">
+        <p className="label">Week · 유산소</p>
+        <p className="stat-value">{cardioMin}<span className="ml-1 text-base text-zinc-600">분</span></p>
+        <p className="mt-2 font-mono text-[11px] text-zinc-500">최근 7일</p>
+      </div>
+      <div className="bg-black p-6">
+        <p className="label">Week · 식단</p>
+        <p className="stat-value">{mealDays}<span className="ml-1 text-base text-zinc-600">/7일</span></p>
+        <p className="mt-2 font-mono text-[11px] text-zinc-500">기록한 날</p>
+      </div>
+    </section>
   );
 }
 
