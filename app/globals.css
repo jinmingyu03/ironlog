@@ -34,7 +34,7 @@ body {
     @apply transition duration-300 hover:border-accent hover:bg-white/[0.03];
   }
   .page-title {
-    @apply text-[clamp(3.5rem,9vw,7.5rem)] font-black leading-[0.92] tracking-[-0.04em] uppercase;
+    @apply text-[clamp(2.25rem,6vw,4.5rem)] font-black leading-[0.95] tracking-[-0.03em] uppercase;
   }
   .page-sub {
     @apply mt-5 max-w-2xl text-base font-semibold leading-relaxed text-zinc-400;
