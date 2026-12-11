@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import EmptyState from "@/components/EmptyState";
 import { useAppData, useToday, uid } from "@/lib/store";
 import type { CardioType } from "@/lib/store";
 import { CARDIO_LABEL, CARDIO_MET, carbPaybackG, cardioKcal } from "@/lib/calc";
@@ -96,7 +97,7 @@ export default function CardioPage() {
       <section className="card">
         <h2 className="section-title">{date} 기록</h2>
         {dayItems.length === 0 ? (
-          <p className="text-sm text-zinc-500">이 날짜의 유산소 기록이 없습니다.</p>
+          <EmptyState title="유산소 기록 없음" hint="종목과 시간을 입력해 오늘 소모량을 기록하세요." />
         ) : (
           <ul className="divide-y divide-zinc-800">
             {dayItems.map((c) => (

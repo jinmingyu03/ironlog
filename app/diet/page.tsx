@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import EmptyState from "@/components/EmptyState";
 import { useAppData, useCurrentYear, useToday, uid, type MealEntry } from "@/lib/store";
 import { dailyKcalTarget, targetProtein } from "@/lib/calc";
 import AiMealInput, { type ParsedMeal } from "@/components/AiMealInput";
@@ -136,7 +137,7 @@ export default function DietPage() {
       <section className="card">
         <h2 className="mb-4 font-semibold">{date} 식단 목록</h2>
         {dayMeals.length === 0 ? (
-          <p className="text-sm text-zinc-500">이 날짜의 기록이 없습니다.</p>
+          <EmptyState title="식단 기록 없음" hint="위 입력창에 먹은 음식을 적고 분석하세요." />
         ) : (
           <ul className="divide-y divide-zinc-800">
             {dayMeals.map((m) => (

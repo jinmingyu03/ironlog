@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import NavLinks from "@/components/NavLinks";
+import PageEnter from "@/components/PageEnter";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
@@ -43,7 +44,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </nav>
         </header>
 
-        <main className="mx-auto max-w-6xl px-6 py-14">{children}</main>
+        <main className="mx-auto max-w-6xl px-6 py-14">
+          <PageEnter>{children}</PageEnter>
+        </main>
 
         <footer className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 border-t border-white/10 px-6 py-6 font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-600">
           <span>데이터는 이 브라우저에 저장됩니다</span>

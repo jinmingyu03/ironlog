@@ -23,7 +23,7 @@ const ICONS = {
 } as const;
 
 const TILES: { href: string; label: string; sub: string; icon: keyof typeof ICONS }[] = [
-  { href: "/workout", label: "Lifting", sub: "5x5 · 5/3/1 · 세트 기록", icon: "barbell" },
+  { href: "/workout", label: "Lifting", sub: "스트렝스 5x5 · 자유 기록", icon: "barbell" },
   { href: "/diet", label: "Fuel", sub: "칼로리 · 탄단지 · 식단", icon: "plate" },
   { href: "/cardio", label: "Cardio", sub: "러닝 · 계단 · 페이백", icon: "run" },
   { href: "/sleep", label: "Recovery", sub: "수면 · 피로도 · 신호등", icon: "bed" },

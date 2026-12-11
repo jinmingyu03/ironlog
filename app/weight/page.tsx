@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useAppData, useToday, uid } from "@/lib/store";
 import { movingAverage } from "@/lib/calc";
+import EmptyState from "@/components/EmptyState";
 
 export default function WeightPage() {
   const { data, loaded, update } = useAppData();
@@ -57,7 +58,7 @@ export default function WeightPage() {
       <section className="card">
         <h2 className="mb-4 font-semibold">추세 그래프</h2>
         {series.length === 0 ? (
-          <p className="py-16 text-center text-sm text-zinc-500">기록이 없습니다.</p>
+          <EmptyState title="체중 기록 없음" hint="날짜와 체중을 입력하면 추세선이 그려집니다." />
         ) : (
           <div className="h-72 w-full">
             <ResponsiveContainer>
@@ -77,7 +78,7 @@ export default function WeightPage() {
       <section className="card">
         <h2 className="mb-4 font-semibold">기록 목록</h2>
         {sortedDesc.length === 0 ? (
-          <p className="text-sm text-zinc-500">아직 기록이 없습니다.</p>
+          <EmptyState title="기록 없음" hint="위에서 오늘 체중을 기록해 보세요." />
         ) : (
           <ul className="divide-y divide-zinc-800">
             {sortedDesc.map((w) => (

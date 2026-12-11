@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import EmptyState from "@/components/EmptyState";
 import RestTimer from "@/components/RestTimer";
 import { useAppData, useToday, uid } from "@/lib/store";
 import type { LiftKey } from "@/lib/store";
@@ -406,7 +407,7 @@ export default function WorkoutPage() {
           <div className="card">
             <h2 className="section-title">{date} 세트</h2>
             {daySets.length === 0 ? (
-              <p className="text-sm text-zinc-500">이 날짜의 세트가 없습니다.</p>
+              <EmptyState title="세트 없음" hint="위에서 종목과 중량, 반복을 입력해 추가하세요." />
             ) : (
               <ul className="divide-y divide-zinc-800">
                 <AnimatePresence initial={false}>
@@ -444,7 +445,7 @@ export default function WorkoutPage() {
           <div className="card">
             <h2 className="section-title">종목별 최고 추정 1RM</h2>
             {Object.keys(bestByExercise).length === 0 ? (
-              <p className="text-sm text-zinc-500">기록이 쌓이면 여기에 표시됩니다.</p>
+              <EmptyState title="1RM 기록 없음" hint="세트를 기록하면 종목별 최고 추정 1RM이 여기에 나타납니다." />
             ) : (
               <ul className="grid gap-2 sm:grid-cols-2">
                 {Object.entries(bestByExercise).map(([name, v]) => (
