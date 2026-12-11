@@ -29,6 +29,7 @@ export default function AiMealInput({ onSave }: { onSave: (items: ParsedMeal[]) 
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
   const [items, setItems] = useState<ParsedMeal[] | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [image, setImage] = useState<{ data: string; mimeType: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -49,6 +50,10 @@ export default function AiMealInput({ onSave }: { onSave: (items: ParsedMeal[]) 
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "분석에 실패했습니다.");
       setItems(json.items as ParsedMeal[]);
+      setNotice(json.notice ?? null);
+      if ((json.items as ParsedMeal[]).length === 0 && !json.notice) {
+        setErr("인식된 음식이 없습니다. 음식 이름을 조금 더 구체적으로 적어 주세요.");
+      }
     } catch (e) {
       setErr(e instanceof Error ? e.message : "분석에 실패했습니다.");
     } finally {
@@ -128,6 +133,10 @@ export default function AiMealInput({ onSave }: { onSave: (items: ParsedMeal[]) 
       </div>
 
       {err && <p className="text-sm text-red-400">{err}</p>}
+
+      {notice && (
+        <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">{notice}</p>
+      )}
 
       {items && (
         <div className="space-y-3">
