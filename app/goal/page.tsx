@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BIRTH_YEAR_MIN, ageFromBirthYear, useAppData, useCurrentYear, type Goal, type Sex } from "@/lib/store";
-import { GOAL_LABEL, WEEKDAY_LABEL, bmr, pacePlan, targetKcal, targetProtein } from "@/lib/calc";
+import { GOAL_LABEL, WEEKDAY_LABEL, bmr, cheatKcalTarget, pacePlan, targetKcal, targetProtein } from "@/lib/calc";
 import type { Profile } from "@/lib/store";
 
 const GOALS: Goal[] = ["cut", "maintain", "lean_bulk", "strength"];
@@ -59,6 +59,7 @@ export default function GoalPage() {
   const preview: Profile = pacePreviewProfile;
   const bmrVal = ready ? Math.round(bmr(preview, weightKg, currentYear)) : null;
   const kcal = ready ? targetKcal(preview, weightKg, currentYear) : null;
+  const cheatKcal = ready && cheatWeekday !== "" ? cheatKcalTarget(preview, weightKg, currentYear) : null;
   const protein = targetProtein(preview, weightKg);
 
   const save = () => {
@@ -202,9 +203,13 @@ export default function GoalPage() {
 
       <section className="card">
         <h2 className="mb-4 font-semibold">계산 결과</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Result label="기초대사량 (BMR)" value={bmrVal === null ? "-" : `${bmrVal} kcal`} />
-          <Result label="하루 칼로리 목표" value={kcal === null ? "-" : `${kcal} kcal`} />
+          <Result label="하루 섭취 목표 (평소)" value={kcal === null ? "-" : `${kcal} kcal`} />
+          <Result
+            label={cheatKcal === null ? "치팅 데이 목표 (안 함)" : `치팅 데이 목표 (${WEEKDAY_LABEL[Number(cheatWeekday)]}요일)`}
+            value={cheatKcal === null ? "-" : `${cheatKcal} kcal`}
+          />
           <Result label="하루 단백질 목표" value={`${protein} g`} />
         </div>
         <p className="mt-4 text-xs text-zinc-500">

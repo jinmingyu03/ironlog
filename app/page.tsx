@@ -90,7 +90,23 @@ export default function Dashboard() {
       </section>
 
       <section className="grid gap-px bg-white/10 md:grid-cols-4">
-        <Metric href="/diet" label="Calories" value={Math.round(kcalEaten)} unit={`/ ${kcalGoal ?? "-"} kcal`} pct={pct(kcalEaten, kcalGoal)} />
+        <Link href="/diet" className="group flex items-center gap-6 bg-black p-6 transition hover:bg-white/[0.03]">
+          <Ring
+            pct={pct(kcalEaten, kcalGoal)}
+            center={kcalGoal === null ? "-" : `${Math.round(kcalEaten)}kcal/${kcalGoal}kcal`}
+          />
+          <div>
+            <p className="label">Calories</p>
+            <p className="stat-value">{Math.round(kcalEaten)}</p>
+            <p className="mt-2 font-mono text-[11px] text-zinc-500">
+              / {kcalGoal ?? "-"} kcal
+              {kcalGoal !== null && kcalEaten > kcalGoal && <span className="text-rose-400"> · +{Math.round(kcalEaten - kcalGoal)}</span>}
+            </p>
+            {kcalGoal !== null && kcalEaten >= kcalGoal && kcalEaten > 0 && (
+              <p className="mt-1 font-mono text-[11px] text-accent">오늘 목표 달성</p>
+            )}
+          </div>
+        </Link>
         <Metric href="/diet" label="Protein" value={Math.round(proteinEaten)} unit={`/ ${proteinGoal ?? "-"} g`} pct={pct(proteinEaten, proteinGoal)} />
         <Link href="/weight" className="group bg-black p-6 transition hover:bg-white/[0.03]">
           <p className="label">Weight</p>
@@ -131,6 +147,35 @@ export default function Dashboard() {
           <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.15em] text-zinc-600 group-hover:text-accent">Open →</p>
         </Link>
       </section>
+    </div>
+  );
+}
+
+/** 하루 할당량 링. pct가 100이 되면 원이 완전히 채워진다. center는 가운데 표시 문구. */
+function Ring({ pct, center }: { pct: number; center: string }) {
+  const r = 46;
+  const c = 2 * Math.PI * r;
+  const done = pct >= 100;
+  return (
+    <div className="relative h-28 w-28 shrink-0">
+      <svg viewBox="0 0 110 110" className="h-full w-full -rotate-90">
+        <circle cx="55" cy="55" r={r} fill="none" stroke="currentColor" strokeWidth="8" className="text-white/10" />
+        <circle
+          cx="55"
+          cy="55"
+          r={r}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="8"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - pct / 100)}
+          className={`transition-all duration-700 ${done ? "text-accent" : "text-accent/70"}`}
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center font-mono text-[11px] font-bold leading-tight tabular-nums">
+        {center}
+      </div>
     </div>
   );
 }

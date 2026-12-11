@@ -73,13 +73,18 @@ export function isCheatDay(p: Profile, dateStr: string): boolean {
   return weekdayOf(dateStr) === p.cheatWeekday;
 }
 
+/** 치팅 데이 칼로리 = 유지 칼로리(TDEE). 목적과 무관 */
+export function cheatKcalTarget(p: Profile, weightKg: number, year: number): number {
+  return Math.round(bmr(p, weightKg, year) * 1.55);
+}
+
 /**
  * 해당 날짜의 칼로리 목표.
  * 치팅 요일은 목적에 관계없이 유지 칼로리(TDEE)로 잡는다.
  * 단백질 목표는 치팅 요일에도 그대로 둔다.
  */
 export function dailyKcalTarget(p: Profile, weightKg: number, year: number, dateStr: string): number {
-  if (isCheatDay(p, dateStr)) return Math.round(bmr(p, weightKg, year) * 1.55);
+  if (isCheatDay(p, dateStr)) return cheatKcalTarget(p, weightKg, year);
   return targetKcal(p, weightKg, year);
 }
 
