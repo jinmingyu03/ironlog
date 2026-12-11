@@ -93,7 +93,7 @@ export default function Dashboard() {
         <Link href="/diet" className="group flex items-center gap-6 bg-black p-6 transition hover:bg-white/[0.03]">
           <Ring
             pct={pct(kcalEaten, kcalGoal)}
-            center={kcalGoal === null ? "-" : `${Math.round(kcalEaten)}kcal/${kcalGoal}kcal`}
+            center={kcalGoal === null ? "-" : `${pct(kcalEaten, kcalGoal)}%`}
           />
           <div>
             <p className="label">Calories</p>
@@ -107,7 +107,17 @@ export default function Dashboard() {
             )}
           </div>
         </Link>
-        <Metric href="/diet" label="Protein" value={Math.round(proteinEaten)} unit={`/ ${proteinGoal ?? "-"} g`} pct={pct(proteinEaten, proteinGoal)} />
+        <Link href="/diet" className="group flex items-center gap-6 bg-black p-6 transition hover:bg-white/[0.03]">
+          <Ring pct={pct(proteinEaten, proteinGoal)} center={proteinGoal === null ? "-" : `${pct(proteinEaten, proteinGoal)}%`} />
+          <div>
+            <p className="label">Protein</p>
+            <p className="stat-value">{Math.round(proteinEaten)}</p>
+            <p className="mt-2 font-mono text-[11px] text-zinc-500">/ {proteinGoal ?? "-"} g</p>
+            {proteinGoal !== null && proteinEaten >= proteinGoal && proteinEaten > 0 && (
+              <p className="mt-1 font-mono text-[11px] text-accent">오늘 목표 달성</p>
+            )}
+          </div>
+        </Link>
         <Link href="/weight" className="group bg-black p-6 transition hover:bg-white/[0.03]">
           <p className="label">Weight</p>
           <p className="stat-value">{latest ? latest.weightKg : "—"}<span className="ml-1 text-base text-zinc-600">kg</span></p>
