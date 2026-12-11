@@ -1,10 +1,10 @@
-import type { CardioType, Goal, LiftKey, Profile, WeightEntry } from "./store";
+import { ageFromBirthYear, type CardioType, type Goal, type LiftKey, type Profile, type WeightEntry } from "./store";
 
 /* ---------- 기초대사 / 목표 칼로리 ---------- */
 
-/** Mifflin-St Jeor 기초대사량(BMR) */
-export function bmr(p: Profile, weightKg: number): number {
-  const base = 10 * weightKg + 6.25 * p.heightCm - 5 * p.age;
+/** Mifflin-St Jeor 기초대사량(BMR). year: 나이 계산 기준 연도 */
+export function bmr(p: Profile, weightKg: number, year: number): number {
+  const base = 10 * weightKg + 6.25 * p.heightCm - 5 * ageFromBirthYear(p.birthYear, year);
   return p.sex === "male" ? base + 5 : base - 161;
 }
 
@@ -17,8 +17,8 @@ const GOAL_DELTA: Record<Goal, number> = {
 };
 
 /** 활동계수 1.55 (주 3~5회 운동 가정) */
-export function targetKcal(p: Profile, weightKg: number): number {
-  const tdee = bmr(p, weightKg) * 1.55;
+export function targetKcal(p: Profile, weightKg: number, year: number): number {
+  const tdee = bmr(p, weightKg, year) * 1.55;
   return Math.round(tdee + GOAL_DELTA[p.goal]);
 }
 

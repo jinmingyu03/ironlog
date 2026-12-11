@@ -9,9 +9,16 @@ export type LiftKey = "squat" | "bench" | "deadlift" | "ohp";
 
 export interface Profile {
   sex: Sex;
-  age: number;
+  birthYear: number;
   heightCm: number;
   goal: Goal;
+}
+
+export const BIRTH_YEAR_MIN = 1930;
+
+/** 출생년도로부터 나이 계산. year는 호출 측에서 넘긴다(렌더 중 Date 호출 방지). */
+export function ageFromBirthYear(birthYear: number, year: number): number {
+  return year - birthYear;
 }
 
 export interface WeightEntry {
@@ -80,6 +87,41 @@ export const EMPTY: AppData = {
 };
 
 const KEY = "ironlog-v1";
+const BACKUP_KEY = "ironlog-last-backup";
+const BACKUP_WARN_MS = 7 * 24 * 60 * 60 * 1000;
+
+let persistRequested = false;
+
+/** 브라우저에 영구 저장 권한을 요청한다. 앱 로드당 한 번만 호출된다. */
+export function requestPersistentStorage(): void {
+  if (persistRequested || typeof navigator === "undefined") return;
+  persistRequested = true;
+  navigator.storage?.persist?.().catch(() => {});
+}
+
+/** 마지막 JSON 백업 일시(ms). 없으면 null. */
+export function getLastBackupAt(): number | null {
+  try {
+    const raw = localStorage.getItem(BACKUP_KEY);
+    const n = raw === null ? NaN : Number(raw);
+    return Number.isFinite(n) ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+export function markBackupNow(): void {
+  try {
+    localStorage.setItem(BACKUP_KEY, String(Date.now()));
+  } catch {
+    // 저장 실패는 무시 (백업 파일 다운로드 자체는 성공)
+  }
+}
+
+/** 마지막 백업이 7일 이상 지났거나 한 번도 없으면 true */
+export function isBackupStale(lastBackupAt: number | null, now: number): boolean {
+  return lastBackupAt === null || now - lastBackupAt >= BACKUP_WARN_MS;
+}
 
 export function todayStr(): string {
   const d = new Date();
@@ -98,8 +140,34 @@ export function useToday(): [string, (d: string) => void] {
   return [date, setDate];
 }
 
+/** 현재 연도. 프리렌더 시 고정되지 않도록 마운트 후에 채워지며, 준비 전에는 null. */
+export function useCurrentYear(): number | null {
+  const [year, setYear] = useState<number | null>(null);
+  useEffect(() => {
+    setYear(new Date().getFullYear());
+  }, []);
+  return year;
+}
+
 export function uid(): string {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+}
+
+/**
+ * 저장/가져온 데이터를 현재 스키마로 맞춘다.
+ * 구버전 프로필(age만 있음)은 출생년도로 변환해 기존 기록을 보존한다.
+ */
+export function normalizeData(input: Partial<AppData> & Record<string, unknown>): AppData {
+  const merged: AppData = { ...EMPTY, ...(input as Partial<AppData>) };
+  const p = merged.profile as (Profile & { age?: number }) | null;
+  if (p && typeof p === "object") {
+    const { age, ...rest } = p;
+    if (typeof rest.birthYear !== "number" && typeof age === "number") {
+      rest.birthYear = new Date().getFullYear() - age; // 이벤트/로드 시점에만 호출됨
+    }
+    merged.profile = rest as Profile;
+  }
+  return merged;
 }
 
 export function useAppData() {
@@ -107,9 +175,10 @@ export function useAppData() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
+    requestPersistentStorage();
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) setData({ ...EMPTY, ...JSON.parse(raw) });
+      if (raw) setData(normalizeData(JSON.parse(raw)));
     } catch {
       // 손상된 데이터는 무시하고 빈 상태로 시작
     }

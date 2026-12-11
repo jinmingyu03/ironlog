@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useAppData, useToday } from "@/lib/store";
+import { useAppData, useCurrentYear, useToday } from "@/lib/store";
 import {
   GOAL_LABEL,
   carbPaybackG,
@@ -15,6 +15,7 @@ import {
 export default function Dashboard() {
   const { data, loaded } = useAppData();
   const [today] = useToday();
+  const year = useCurrentYear();
 
   if (!loaded) return <p className="font-mono text-xs uppercase tracking-widest text-zinc-600">loading...</p>;
 
@@ -48,7 +49,7 @@ export default function Dashboard() {
   }
 
   const latest = [...weights].sort((a, b) => b.date.localeCompare(a.date))[0];
-  const kcalGoal = latest ? targetKcal(profile, latest.weightKg) : null;
+  const kcalGoal = latest && year ? targetKcal(profile, latest.weightKg, year) : null;
   const proteinGoal = latest ? targetProtein(profile, latest.weightKg) : null;
 
   const todayMeals = meals.filter((m) => m.date === today);

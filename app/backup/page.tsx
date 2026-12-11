@@ -1,14 +1,31 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { EMPTY, useAppData, type AppData } from "@/lib/store";
+import { useEffect, useRef, useState } from "react";
+import {
+  EMPTY,
+  getLastBackupAt,
+  isBackupStale,
+  markBackupNow,
+  normalizeData,
+  useAppData,
+  type AppData,
+} from "@/lib/store";
 
 export default function BackupPage() {
   const { data, loaded, update } = useAppData();
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [lastBackupAt, setLastBackupAt] = useState<number | null>(null);
+
+  useEffect(() => {
+    setLastBackupAt(getLastBackupAt());
+  }, []);
 
   if (!loaded) return <p className="text-zinc-500">불러오는 중...</p>;
+
+  const hasRecords =
+    data.weights.length + data.meals.length + data.sets.length + data.sleep.length + data.cardio.length > 0;
+  const showBackupNotice = hasRecords && isBackupStale(lastBackupAt, Date.now());
 
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -18,13 +35,15 @@ export default function BackupPage() {
     a.download = `ironlog-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    markBackupNow();
+    setLastBackupAt(Date.now());
   };
 
   const importJson = async (file: File) => {
     try {
       const parsed = JSON.parse(await file.text()) as Partial<AppData>;
       if (!parsed || typeof parsed !== "object") throw new Error("형식 오류");
-      const next: AppData = { ...EMPTY, ...parsed };
+      const next = normalizeData(parsed);
       update(() => next);
       setMsg({ ok: true, text: "백업을 불러왔습니다. 현재 데이터는 파일 내용으로 교체되었습니다." });
     } catch {
@@ -52,6 +71,14 @@ export default function BackupPage() {
         <h1 className="page-title">백업 · 데이터</h1>
         <p className="page-sub">데이터는 브라우저에 저장됩니다. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 내보내 두세요.</p>
       </section>
+
+      {showBackupNotice && (
+        <p className="text-xs text-amber-400">
+          {lastBackupAt === null
+            ? "아직 JSON 백업을 받은 적이 없습니다. 기록 보호를 위해 백업을 권장합니다."
+            : `마지막 백업이 ${new Date(lastBackupAt).toLocaleDateString("ko-KR")}입니다. 7일 이상 지나 백업을 권장합니다.`}
+        </p>
+      )}
 
       <section className="grid gap-4 sm:grid-cols-5">
         {counts.map(([label, n]) => (
