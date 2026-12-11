@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 
 export const maxDuration = 60;
 
-const MODEL = process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
+// 앞에서부터 순서대로 시도. 한도 초과(429)나 미제공(404)이면 다음 모델로 넘어감
+const MODELS = (process.env.GEMINI_MODELS ?? "gemini-3.5-flash-lite,gemini-2.5-flash-lite,gemini-2.0-flash")
+  .split(",")
+  .map((m) => m.trim())
+  .filter(Boolean);
 
 const PROMPT = `당신은 한국 식단 영양 분석기입니다.
 사용자 입력(자연어, 여러 음식을 한 줄에 나열, 오타, 줄임말 가능)이나 음식 사진을 보고, 먹은 음식을 항목별로 나눠 영양성분을 추정하세요.
@@ -43,20 +47,31 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "입력된 텍스트나 사진이 없습니다." }, { status: 400 });
   }
 
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({
-      contents: [{ parts }],
-      tools: [{ google_search: {} }],
-      generationConfig: { temperature: 0.2 },
-    }),
-  });
+  let res: Response | null = null;
+  let lastStatus = 0;
+  let lastDetail = "";
+  for (const model of MODELS) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        tools: [{ google_search: {} }],
+        generationConfig: { temperature: 0.2 },
+      }),
+    });
+    if (r.ok) {
+      res = r;
+      break;
+    }
+    lastStatus = r.status;
+    lastDetail = `[${model}] ${(await r.text()).slice(0, 200)}`;
+    if (r.status !== 429 && r.status !== 404 && r.status !== 503) break;
+  }
 
-  if (!res.ok) {
-    const detail = await res.text();
+  if (!res) {
     return NextResponse.json(
-      { error: `Gemini 호출 실패 (${res.status})`, detail: detail.slice(0, 300) },
+      { error: `Gemini 호출 실패 (${lastStatus})`, detail: lastDetail },
       { status: 502 },
     );
   }
