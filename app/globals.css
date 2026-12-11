@@ -4,6 +4,7 @@
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Consolas, monospace;
   --color-accent: #ededed;
+  --color-action: #e8833a;
 }
 
 :root {
@@ -49,10 +50,10 @@ body {
     @apply mb-5 font-mono text-sm font-bold uppercase tracking-[0.18em] text-zinc-300;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 bg-accent px-7 py-3.5 font-mono text-sm font-bold uppercase tracking-[0.12em] text-black transition duration-200 hover:bg-white active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 bg-action px-7 py-3.5 font-mono text-sm font-bold uppercase tracking-[0.12em] text-black transition duration-200 hover:brightness-110 active:scale-[0.98];
   }
   .btn-ghost {
-    @apply inline-flex items-center justify-center border border-white/20 px-5 py-3 font-mono text-sm font-semibold uppercase tracking-[0.1em] text-zinc-200 transition duration-200 hover:border-accent hover:text-accent active:scale-[0.98];
+    @apply inline-flex items-center justify-center border border-white/20 px-5 py-3 font-mono text-sm font-semibold uppercase tracking-[0.1em] text-zinc-200 transition duration-200 hover:border-action hover:text-action active:scale-[0.98];
   }
   .input {
     @apply w-full border-b border-white/20 bg-transparent px-1 py-3 text-base font-semibold text-zinc-100 placeholder:text-zinc-600 transition focus:border-accent focus:outline-none;

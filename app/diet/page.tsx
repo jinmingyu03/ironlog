@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { useAppData, useToday, uid, type MealEntry } from "@/lib/store";
@@ -14,7 +14,7 @@ export default function DietPage() {
   const [editId, setEditId] = useState<string | null>(null);
   const [err, setErr] = useState("");
 
-  if (!loaded) return <p className="text-zinc-500">불러오는 중...</p>;
+  if (!loaded) return <p className="text-zinc-500">遺덈윭?ㅻ뒗 以?..</p>;
 
   const dayMeals = data.meals.filter((m) => m.date === date);
   const sum = (k: keyof Pick<MealEntry, "kcal" | "carbsG" | "proteinG" | "fatG">) =>
@@ -34,7 +34,7 @@ export default function DietPage() {
         ...items.map((it) => ({
           id: uid(),
           date,
-          name: it.name.trim() || "이름 없음",
+          name: it.name.trim() || "?대쫫 ?놁쓬",
           kcal: Math.round(it.kcal),
           carbsG: Math.round(it.carbsG),
           proteinG: Math.round(it.proteinG),
@@ -45,7 +45,7 @@ export default function DietPage() {
   };
 
   const submit = () => {
-    if (!form.name.trim()) return setErr("음식 이름을 입력하세요.");
+    if (!form.name.trim()) return setErr("?뚯떇 ?대쫫???낅젰?섏꽭??");
     const n = {
       kcal: Number(form.kcal) || 0,
       carbsG: Number(form.carbsG) || 0,
@@ -92,11 +92,11 @@ export default function DietPage() {
       <section className="flex flex-wrap items-end justify-between gap-6">
         <div>
           <span className="eyebrow">DIET</span>
-          <h1 className="page-title">식단 기록</h1>
-          <p className="page-sub">음식을 직접 입력하고, 잘못 입력했으면 수정하거나 삭제할 수 있습니다.</p>
+          <h1 className="page-title">?앸떒 湲곕줉</h1>
+          <p className="page-sub">?뚯떇??吏곸젒 ?낅젰?섍퀬, ?섎せ ?낅젰?덉쑝硫??섏젙?섍굅????젣?????덉뒿?덈떎.</p>
         </div>
         <div>
-          <label className="label" htmlFor="ddate">날짜</label>
+          <label className="label" htmlFor="ddate">?좎쭨</label>
           <input id="ddate" type="date" className="input w-44" value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
       </section>
@@ -104,37 +104,37 @@ export default function DietPage() {
       <AiMealInput onSave={saveAi} />
 
       <section className="card grid gap-4 sm:grid-cols-4">
-        <MacroBar label="칼로리" value={sum("kcal")} goal={kcalGoal} unit="kcal" />
-        <MacroBar label="단백질" value={sum("proteinG")} goal={proteinGoal} unit="g" />
-        <MacroBar label="탄수화물" value={sum("carbsG")} goal={null} unit="g" />
-        <MacroBar label="지방" value={sum("fatG")} goal={null} unit="g" />
+        <MacroBar label="移쇰줈由? value={sum("kcal")} goal={kcalGoal} unit="kcal" />
+        <MacroBar label="?⑤갚吏? value={sum("proteinG")} goal={proteinGoal} unit="g" />
+        <MacroBar label="?꾩닔?붾Ъ" value={sum("carbsG")} goal={null} unit="g" />
+        <MacroBar label="吏諛? value={sum("fatG")} goal={null} unit="g" />
       </section>
 
       <section className="card">
-        <h2 className="mb-4 font-semibold">{editId ? "음식 수정" : "음식 추가"}</h2>
+        <h2 className="mb-4 font-semibold">{editId ? "?뚯떇 ?섏젙" : "?뚯떇 異붽?"}</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <div className="sm:col-span-2 lg:col-span-2">
-            <label className="label" htmlFor="fname">음식 이름</label>
-            <input id="fname" className="input" value={form.name} onChange={(e) => setField("name", e.target.value)} placeholder="예: 하림 닭가슴살 1팩" />
+            <label className="label" htmlFor="fname">?뚯떇 ?대쫫</label>
+            <input id="fname" className="input" value={form.name} onChange={(e) => setField("name", e.target.value)} placeholder="?? ?섎┝ ????댁궡 1?? />
           </div>
           <NumField id="fkcal" label="kcal" value={form.kcal} onChange={(v) => setField("kcal", v)} />
-          <NumField id="fcarb" label="탄수화물(g)" value={form.carbsG} onChange={(v) => setField("carbsG", v)} />
-          <NumField id="fprot" label="단백질(g)" value={form.proteinG} onChange={(v) => setField("proteinG", v)} />
-          <NumField id="ffat" label="지방(g)" value={form.fatG} onChange={(v) => setField("fatG", v)} />
+          <NumField id="fcarb" label="?꾩닔?붾Ъ(g)" value={form.carbsG} onChange={(v) => setField("carbsG", v)} />
+          <NumField id="fprot" label="?⑤갚吏?g)" value={form.proteinG} onChange={(v) => setField("proteinG", v)} />
+          <NumField id="ffat" label="吏諛?g)" value={form.fatG} onChange={(v) => setField("fatG", v)} />
         </div>
         {err && <p className="mt-3 text-sm text-red-400">{err}</p>}
         <div className="mt-4 flex gap-2">
-          <button onClick={submit} className="btn-primary">{editId ? "수정 저장" : "추가"}</button>
+          <button onClick={submit} className="btn-primary">{editId ? "?섏젙 ??? : "異붽?"}</button>
           {editId && (
-            <button onClick={() => { setEditId(null); setForm(EMPTY); }} className="btn-ghost">취소</button>
+            <button onClick={() => { setEditId(null); setForm(EMPTY); }} className="btn-ghost">痍⑥냼</button>
           )}
         </div>
       </section>
 
       <section className="card">
-        <h2 className="mb-4 font-semibold">{date} 식단 목록</h2>
+        <h2 className="mb-4 font-semibold">{date} ?앸떒 紐⑸줉</h2>
         {dayMeals.length === 0 ? (
-          <p className="text-sm text-zinc-500">이 날짜의 기록이 없습니다.</p>
+          <p className="text-sm text-zinc-500">???좎쭨??湲곕줉???놁뒿?덈떎.</p>
         ) : (
           <ul className="divide-y divide-zinc-800">
             {dayMeals.map((m) => (
@@ -142,12 +142,12 @@ export default function DietPage() {
                 <div>
                   <p className="font-medium">{m.name}</p>
                   <p className="text-xs text-zinc-500">
-                    {m.kcal} kcal · 단백질 {m.proteinG}g · 탄수화물 {m.carbsG}g · 지방 {m.fatG}g
+                    {m.kcal} kcal 쨌 ?⑤갚吏?{m.proteinG}g 쨌 ?꾩닔?붾Ъ {m.carbsG}g 쨌 吏諛?{m.fatG}g
                   </p>
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={() => startEdit(m)} className="btn-ghost">수정</button>
-                  <button onClick={() => remove(m.id)} className="btn-ghost !text-red-400">삭제</button>
+                  <button onClick={() => startEdit(m)} className="btn-ghost">?섏젙</button>
+                  <button onClick={() => remove(m.id)} className="btn-ghost !text-red-400">??젣</button>
                 </div>
               </li>
             ))}
@@ -177,7 +177,7 @@ function MacroBar({ label, value, goal, unit }: { label: string; value: number; 
         <span className="text-xs text-zinc-500"> / {goal ?? "-"} {unit}</span>
       </p>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-zinc-800">
-        <div className="h-full bg-orange-500 transition-all" style={{ width: `${pct ?? 0}%` }} />
+        <div className="h-full bg-action transition-all" style={{ width: `${pct ?? 0}%` }} />
       </div>
     </div>
   );
