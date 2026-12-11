@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useAppData, useToday, uid, type MealEntry } from "@/lib/store";
 import { targetKcal, targetProtein } from "@/lib/calc";
+import AiMealInput, { type ParsedMeal } from "@/components/AiMealInput";
 
 const EMPTY = { name: "", kcal: "", carbsG: "", proteinG: "", fatG: "" };
 
@@ -24,6 +25,24 @@ export default function DietPage() {
   const proteinGoal = data.profile && latest ? targetProtein(data.profile, latest.weightKg) : null;
 
   const setField = (k: keyof typeof EMPTY, v: string) => setForm((f) => ({ ...f, [k]: v }));
+
+  const saveAi = (items: ParsedMeal[]) => {
+    update((prev) => ({
+      ...prev,
+      meals: [
+        ...prev.meals,
+        ...items.map((it) => ({
+          id: uid(),
+          date,
+          name: it.name.trim() || "이름 없음",
+          kcal: Math.round(it.kcal),
+          carbsG: Math.round(it.carbsG),
+          proteinG: Math.round(it.proteinG),
+          fatG: Math.round(it.fatG),
+        })),
+      ],
+    }));
+  };
 
   const submit = () => {
     if (!form.name.trim()) return setErr("음식 이름을 입력하세요.");
@@ -81,6 +100,8 @@ export default function DietPage() {
           <input id="ddate" type="date" className="input w-44" value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
       </section>
+
+      <AiMealInput onSave={saveAi} />
 
       <section className="card grid gap-4 sm:grid-cols-4">
         <MacroBar label="칼로리" value={sum("kcal")} goal={kcalGoal} unit="kcal" />
