@@ -25,6 +25,7 @@ export default function WorkoutPage() {
   const [reps, setReps] = useState("");
   const [err, setErr] = useState("");
   const [mode, setMode] = useState<"direct" | "oneRm">("direct");
+  const [view, setView] = useState<"strength" | "free">("strength");
   const [oneRm, setOneRm] = useState<Partial<Record<LiftKey, string>>>({});
 
   if (!loaded) return <p className="text-zinc-500">불러오는 중...</p>;
@@ -89,9 +90,22 @@ export default function WorkoutPage() {
         </p>
       </section>
 
+      <div className="flex gap-2">
+        {(["strength", "free"] as const).map((v) => (
+          <button
+            key={v}
+            onClick={() => setView(v)}
+            className={`btn-ghost ${view === v ? "!border-[#e8833a] !text-[#e8833a]" : ""}`}
+          >
+            {v === "strength" ? "스트렝스 5x5" : "자유 기록"}
+          </button>
+        ))}
+      </div>
+
+      {view === "strength" && (
       <section className="card space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="section-title !mb-0">스트렝스 5x5 (스쿼트·벤치·데드·OHP)</h2>
+          <h2 className="section-title !mb-0">스쿼트·벤치·데드·OHP</h2>
           <div className="flex gap-2">
             {(["direct", "oneRm"] as const).map((m) => (
               <button
@@ -240,7 +254,9 @@ export default function WorkoutPage() {
           })}
         </div>
       </section>
+      )}
 
+      {view === "free" && (
       <section className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">
           <div className="card">
@@ -313,6 +329,7 @@ export default function WorkoutPage() {
 
         <RestTimer defaultSec={restDefault} />
       </section>
+      )}
     </div>
   );
 }
