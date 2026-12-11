@@ -1,0 +1,114 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useAppData, type Goal, type Sex } from "@/lib/store";
+import { GOAL_LABEL, bmr, targetKcal, targetProtein } from "@/lib/calc";
+import type { Profile } from "@/lib/store";
+
+const GOALS: Goal[] = ["cut", "maintain", "lean_bulk", "strength"];
+
+export default function GoalPage() {
+  const { data, loaded, update } = useAppData();
+  const [sex, setSex] = useState<Sex>("male");
+  const [age, setAge] = useState(25);
+  const [heightCm, setHeightCm] = useState(175);
+  const [goal, setGoal] = useState<Goal>("lean_bulk");
+  const [weightKg, setWeightKg] = useState(70);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    if (!loaded) return;
+    if (data.profile) {
+      setSex(data.profile.sex);
+      setAge(data.profile.age);
+      setHeightCm(data.profile.heightCm);
+      setGoal(data.profile.goal);
+    }
+    const latest = [...data.weights].sort((a, b) => b.date.localeCompare(a.date))[0];
+    if (latest) setWeightKg(latest.weightKg);
+  }, [loaded, data.profile, data.weights]);
+
+  const preview: Profile = { sex, age, heightCm, goal };
+  const bmrVal = Math.round(bmr(preview, weightKg));
+  const kcal = targetKcal(preview, weightKg);
+  const protein = targetProtein(preview, weightKg);
+
+  const save = () => {
+    update((prev) => ({ ...prev, profile: { sex, age, heightCm, goal } }));
+    setSaved(true);
+    setTimeout(() => setSaved(false), 1500);
+  };
+
+  return (
+    <div className="space-y-6">
+      <section>
+        <h1 className="text-2xl font-bold">목표 설정</h1>
+        <p className="text-sm text-zinc-400">신체 정보와 목적을 입력하면 하루 칼로리와 단백질 목표를 계산합니다.</p>
+      </section>
+
+      <section className="card grid gap-4 md:grid-cols-2">
+        <div>
+          <span className="label">성별</span>
+          <div className="flex gap-2">
+            {(["male", "female"] as Sex[]).map((s) => (
+              <button key={s} onClick={() => setSex(s)} className={`btn-ghost flex-1 ${sex === s ? "!border-orange-500 !text-orange-400" : ""}`}>
+                {s === "male" ? "남성" : "여성"}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <label className="label" htmlFor="age">나이</label>
+          <input id="age" type="number" className="input" value={age} onChange={(e) => setAge(Number(e.target.value))} />
+        </div>
+        <div>
+          <label className="label" htmlFor="height">키 (cm)</label>
+          <input id="height" type="number" className="input" value={heightCm} onChange={(e) => setHeightCm(Number(e.target.value))} />
+        </div>
+        <div>
+          <label className="label" htmlFor="weight">현재 체중 (kg)</label>
+          <input id="weight" type="number" step="0.1" className="input" value={weightKg} onChange={(e) => setWeightKg(Number(e.target.value))} />
+        </div>
+        <div className="md:col-span-2">
+          <span className="label">목적</span>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {GOALS.map((g) => (
+              <button
+                key={g}
+                onClick={() => setGoal(g)}
+                className={`rounded-lg border px-4 py-3 text-left text-sm ${goal === g ? "border-orange-500 bg-orange-500/10 text-orange-300" : "border-zinc-700 text-zinc-300 hover:bg-zinc-800"}`}
+              >
+                {GOAL_LABEL[g]}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="card">
+        <h2 className="mb-4 font-semibold">계산 결과</h2>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Result label="기초대사량 (BMR)" value={`${bmrVal} kcal`} />
+          <Result label="하루 칼로리 목표" value={`${kcal} kcal`} />
+          <Result label="하루 단백질 목표" value={`${protein} g`} />
+        </div>
+        <p className="mt-4 text-xs text-zinc-500">
+          Mifflin-St Jeor 공식 기준이며 활동계수 1.55(주 3~5회 운동)를 적용했습니다. 목적별 보정은 커팅 -400, 린벌크 +250, 스트렝스 +150 kcal입니다.
+        </p>
+        <div className="mt-6 flex items-center gap-3">
+          <button onClick={save} className="btn-primary">저장</button>
+          {saved && <span className="text-sm text-emerald-400">저장되었습니다</span>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Result({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg bg-zinc-950 p-4">
+      <p className="text-xs text-zinc-400">{label}</p>
+      <p className="mt-1 text-xl font-bold tabular-nums">{value}</p>
+    </div>
+  );
+}

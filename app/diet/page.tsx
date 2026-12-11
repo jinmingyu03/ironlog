@@ -1,0 +1,162 @@
+"use client";
+
+import { useState } from "react";
+import { useAppData, useToday, uid, type MealEntry } from "@/lib/store";
+import { targetKcal, targetProtein } from "@/lib/calc";
+
+const EMPTY = { name: "", kcal: "", carbsG: "", proteinG: "", fatG: "" };
+
+export default function DietPage() {
+  const { data, loaded, update } = useAppData();
+  const [date, setDate] = useToday();
+  const [form, setForm] = useState(EMPTY);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [err, setErr] = useState("");
+
+  if (!loaded) return <p className="text-zinc-500">불러오는 중...</p>;
+
+  const dayMeals = data.meals.filter((m) => m.date === date);
+  const sum = (k: keyof Pick<MealEntry, "kcal" | "carbsG" | "proteinG" | "fatG">) =>
+    dayMeals.reduce((s, m) => s + m[k], 0);
+
+  const latest = [...data.weights].sort((a, b) => b.date.localeCompare(a.date))[0];
+  const kcalGoal = data.profile && latest ? targetKcal(data.profile, latest.weightKg) : null;
+  const proteinGoal = data.profile && latest ? targetProtein(data.profile, latest.weightKg) : null;
+
+  const setField = (k: keyof typeof EMPTY, v: string) => setForm((f) => ({ ...f, [k]: v }));
+
+  const submit = () => {
+    if (!form.name.trim()) return setErr("음식 이름을 입력하세요.");
+    const n = {
+      kcal: Number(form.kcal) || 0,
+      carbsG: Number(form.carbsG) || 0,
+      proteinG: Number(form.proteinG) || 0,
+      fatG: Number(form.fatG) || 0,
+    };
+    setErr("");
+    if (editId) {
+      update((prev) => ({
+        ...prev,
+        meals: prev.meals.map((m) => (m.id === editId ? { ...m, ...n, name: form.name.trim() } : m)),
+      }));
+      setEditId(null);
+    } else {
+      update((prev) => ({
+        ...prev,
+        meals: [...prev.meals, { id: uid(), date, name: form.name.trim(), ...n }],
+      }));
+    }
+    setForm(EMPTY);
+  };
+
+  const startEdit = (m: MealEntry) => {
+    setEditId(m.id);
+    setForm({
+      name: m.name,
+      kcal: String(m.kcal),
+      carbsG: String(m.carbsG),
+      proteinG: String(m.proteinG),
+      fatG: String(m.fatG),
+    });
+  };
+
+  const remove = (id: string) => {
+    update((prev) => ({ ...prev, meals: prev.meals.filter((m) => m.id !== id) }));
+    if (editId === id) {
+      setEditId(null);
+      setForm(EMPTY);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <section className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">식단 기록</h1>
+          <p className="text-sm text-zinc-400">음식을 직접 입력하고, 잘못 입력했으면 수정하거나 삭제할 수 있습니다.</p>
+        </div>
+        <div>
+          <label className="label" htmlFor="ddate">날짜</label>
+          <input id="ddate" type="date" className="input w-44" value={date} onChange={(e) => setDate(e.target.value)} />
+        </div>
+      </section>
+
+      <section className="card grid gap-4 sm:grid-cols-4">
+        <MacroBar label="칼로리" value={sum("kcal")} goal={kcalGoal} unit="kcal" />
+        <MacroBar label="단백질" value={sum("proteinG")} goal={proteinGoal} unit="g" />
+        <MacroBar label="탄수화물" value={sum("carbsG")} goal={null} unit="g" />
+        <MacroBar label="지방" value={sum("fatG")} goal={null} unit="g" />
+      </section>
+
+      <section className="card">
+        <h2 className="mb-4 font-semibold">{editId ? "음식 수정" : "음식 추가"}</h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          <div className="sm:col-span-2 lg:col-span-2">
+            <label className="label" htmlFor="fname">음식 이름</label>
+            <input id="fname" className="input" value={form.name} onChange={(e) => setField("name", e.target.value)} placeholder="예: 하림 닭가슴살 1팩" />
+          </div>
+          <NumField id="fkcal" label="kcal" value={form.kcal} onChange={(v) => setField("kcal", v)} />
+          <NumField id="fcarb" label="탄수화물(g)" value={form.carbsG} onChange={(v) => setField("carbsG", v)} />
+          <NumField id="fprot" label="단백질(g)" value={form.proteinG} onChange={(v) => setField("proteinG", v)} />
+          <NumField id="ffat" label="지방(g)" value={form.fatG} onChange={(v) => setField("fatG", v)} />
+        </div>
+        {err && <p className="mt-3 text-sm text-red-400">{err}</p>}
+        <div className="mt-4 flex gap-2">
+          <button onClick={submit} className="btn-primary">{editId ? "수정 저장" : "추가"}</button>
+          {editId && (
+            <button onClick={() => { setEditId(null); setForm(EMPTY); }} className="btn-ghost">취소</button>
+          )}
+        </div>
+      </section>
+
+      <section className="card">
+        <h2 className="mb-4 font-semibold">{date} 식단 목록</h2>
+        {dayMeals.length === 0 ? (
+          <p className="text-sm text-zinc-500">이 날짜의 기록이 없습니다.</p>
+        ) : (
+          <ul className="divide-y divide-zinc-800">
+            {dayMeals.map((m) => (
+              <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div>
+                  <p className="font-medium">{m.name}</p>
+                  <p className="text-xs text-zinc-500">
+                    {m.kcal} kcal · 단백질 {m.proteinG}g · 탄수화물 {m.carbsG}g · 지방 {m.fatG}g
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={() => startEdit(m)} className="btn-ghost">수정</button>
+                  <button onClick={() => remove(m.id)} className="btn-ghost !text-red-400">삭제</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function NumField({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <div>
+      <label className="label" htmlFor={id}>{label}</label>
+      <input id={id} type="number" min="0" className="input" value={value} onChange={(e) => onChange(e.target.value)} />
+    </div>
+  );
+}
+
+function MacroBar({ label, value, goal, unit }: { label: string; value: number; goal: number | null; unit: string }) {
+  const pct = goal ? Math.min(100, Math.round((value / goal) * 100)) : null;
+  return (
+    <div>
+      <p className="text-xs text-zinc-400">{label}</p>
+      <p className="mt-1 text-lg font-bold tabular-nums">
+        {Math.round(value)}
+        <span className="text-xs text-zinc-500"> / {goal ?? "-"} {unit}</span>
+      </p>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-zinc-800">
+        <div className="h-full bg-orange-500 transition-all" style={{ width: `${pct ?? 0}%` }} />
+      </div>
+    </div>
+  );
+}
