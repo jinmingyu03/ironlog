@@ -64,7 +64,15 @@ export default function GoalPage() {
 
   const save = () => {
     if (!birthYearValid || !paceValid) return;
-    const profile: Profile = { sex, birthYear, heightCm, goal };
+    // 기존 주간 보정치(kcalAdjust)는 목표 저장 때 유지한다
+    const profile: Profile = {
+      sex,
+      birthYear,
+      heightCm,
+      goal,
+      kcalAdjust: data.profile?.kcalAdjust,
+      feedbackAppliedOn: data.profile?.feedbackAppliedOn,
+    };
     if (paceInputFilled) {
       profile.targetWeightKg = tw;
       profile.goalWeeks = gw;

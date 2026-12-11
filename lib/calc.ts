@@ -56,7 +56,86 @@ export function targetKcal(p: Profile, weightKg: number, year: number): number {
   const tdee = bmr(p, weightKg, year) * 1.55;
   const pace = pacePlan(p, weightKg);
   const delta = pace ? pace.dailyDeltaKcal : GOAL_DELTA[p.goal];
-  return Math.round(tdee + delta);
+  return Math.round(tdee + delta) + (p.kcalAdjust ?? 0);
+}
+
+/* ---------- 주간 피드백 ---------- */
+
+/** 주간 피드백 최소 데이터: 최근 7일과 그 전 7일 각각 체중 기록이 있어야 한다 */
+export const FEEDBACK_MIN_DAYS = 2;
+/** 한 번에 조정하는 최대 폭 (kcal) */
+export const FEEDBACK_MAX_STEP = 200;
+/** 조정 단위 (kcal) */
+export const FEEDBACK_STEP = 100;
+
+export interface WeeklyFeedback {
+  /** 지난 7일 평균 체중 */
+  avgKg: number;
+  /** 직전 7일 평균 체중 */
+  prevAvgKg: number;
+  /** 실제 주간 변화 (kg, 양수=증가) */
+  actualWeeklyKg: number;
+  /** 목표 속도 대비 주간 변화 (kg). 목표 기간이 없으면 목적 방향만 본다 */
+  expectedWeeklyKg: number | null;
+  /** 추천 칼로리 조정 (kcal, 0이면 유지). 적용 버튼을 눌러야 반영 */
+  suggestKcal: number;
+  message: string;
+}
+
+/**
+ * 주간 체중 피드백.
+ * 체중은 주간 평균으로 비교한다. 데이터가 부족하면 null.
+ * 실제 변화가 목표 속도보다 느리면 섭취를 늘리고, 빠르면 줄인다. 조정은 100kcal 단위, 최대 ±200kcal.
+ */
+export function weeklyFeedback(
+  p: Profile,
+  weights: { date: string; weightKg: number }[],
+  today: string,
+): WeeklyFeedback | null {
+  const dayNum = (s: string) => Date.parse(s) / 86400000;
+  const t = dayNum(today);
+  if (!Number.isFinite(t)) return null;
+  const inRange = (from: number, to: number) =>
+    weights.filter((w) => {
+      const d = dayNum(w.date);
+      return d > from && d <= to;
+    });
+  const recent = inRange(t - 7, t);
+  const prev = inRange(t - 14, t - 7);
+  if (recent.length < FEEDBACK_MIN_DAYS || prev.length < FEEDBACK_MIN_DAYS) return null;
+
+  const avg = (xs: { weightKg: number }[]) => xs.reduce((s, x) => s + x.weightKg, 0) / xs.length;
+  const avgKg = Math.round(avg(recent) * 100) / 100;
+  const prevAvgKg = Math.round(avg(prev) * 100) / 100;
+  const actualWeeklyKg = Math.round((avgKg - prevAvgKg) * 100) / 100;
+
+  // 목표 속도: 목표 체중과 기간이 있으면 그 속도, 없으면 목적 방향(감량/유지/증량)
+  const pace = p.targetWeightKg !== undefined && p.goalWeeks ? pacePlan(p, avgKg) : null;
+  const expectedWeeklyKg = pace ? Math.round(pace.weeklyKg * 100) / 100 : null;
+
+  let suggestKcal = 0;
+  let message: string;
+  if (expectedWeeklyKg !== null) {
+    const gap = actualWeeklyKg - expectedWeeklyKg; // 양수면 목표보다 많이 늘었거나 덜 빠진 것
+    // 1kg ≈ 7700kcal. 주간 차이를 하루 칼로리로 환산해 반대로 보정한다
+    const dailyGap = (gap * 7700) / 7;
+    const raw = -dailyGap;
+    suggestKcal = Math.round(clamp(raw, -FEEDBACK_MAX_STEP, FEEDBACK_MAX_STEP) / FEEDBACK_STEP) * FEEDBACK_STEP;
+    message =
+      Math.abs(gap) < 0.2
+        ? "목표 속도와 비슷합니다. 칼로리를 유지하세요."
+        : `목표 속도 ${expectedWeeklyKg > 0 ? "+" : ""}${expectedWeeklyKg}kg/주 대비 실제 ${actualWeeklyKg > 0 ? "+" : ""}${actualWeeklyKg}kg/주.`;
+  } else {
+    const wantDir = p.goal === "cut" ? -1 : p.goal === "maintain" ? 0 : 1;
+    const dirOk = wantDir === 0 ? Math.abs(actualWeeklyKg) < 0.3 : Math.sign(actualWeeklyKg) === wantDir;
+    suggestKcal = dirOk ? 0 : Math.round(clamp(-wantDir * FEEDBACK_STEP * 2, -FEEDBACK_MAX_STEP, FEEDBACK_MAX_STEP) / FEEDBACK_STEP) * FEEDBACK_STEP;
+    message = dirOk ? "목적 방향으로 잘 가고 있습니다." : `목적과 반대로 ${actualWeeklyKg > 0 ? "+" : ""}${actualWeeklyKg}kg/주 변화 중입니다.`;
+  }
+
+  if (suggestKcal !== 0) {
+    message += ` 하루 ${suggestKcal > 0 ? "+" : ""}${suggestKcal}kcal 조정을 추천합니다.`;
+  }
+  return { avgKg, prevAvgKg, actualWeeklyKg, expectedWeeklyKg, suggestKcal, message };
 }
 
 export const WEEKDAY_LABEL = ["일", "월", "화", "수", "목", "금", "토"];

@@ -18,6 +18,10 @@ export interface Profile {
   goalWeeks?: number;
   /** 치팅 요일 (0=일 ~ 6=토). 없으면 치팅 데이 없음 */
   cheatWeekday?: number;
+  /** 주간 피드백에서 사용자가 적용한 칼로리 보정치 (kcal). 없으면 0 */
+  kcalAdjust?: number;
+  /** 마지막으로 주간 피드백을 적용한 날짜 (YYYY-MM-DD). 적용 후 7일 동안 추천을 숨긴다 */
+  feedbackAppliedOn?: string;
 }
 
 export const BIRTH_YEAR_MIN = 1930;

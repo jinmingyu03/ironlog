@@ -13,6 +13,7 @@ import {
   dailyKcalTarget,
   goalStatus,
   macroTargets,
+  weeklyFeedback,
   movingAverage,
   targetProtein,
   trafficLight,
@@ -121,6 +122,26 @@ export default function Dashboard() {
 
   const pct = (v: number, g: number | null) => (g ? Math.min(100, Math.round((v / g) * 100)) : 0);
 
+  // 주간 피드백: 체중 기록이 충분할 때만 추천. 적용은 버튼으로만 반영한다
+  const feedbackRaw = profile && today ? weeklyFeedback(profile, weights, today) : null;
+  // 적용 후 7일 동안은 같은 추천을 다시 보여주지 않는다
+  const appliedRecently =
+    !!profile.feedbackAppliedOn &&
+    !!today &&
+    Date.parse(today) - Date.parse(profile.feedbackAppliedOn) < 7 * 86400000;
+  const feedback = appliedRecently ? null : feedbackRaw;
+  const applyFeedback = () => {
+    if (!feedback) return;
+    update((prev) => {
+      if (!prev.profile) return prev;
+      const cur = prev.profile.kcalAdjust ?? 0;
+      return {
+        ...prev,
+        profile: { ...prev.profile, kcalAdjust: cur + feedback.suggestKcal, feedbackAppliedOn: today },
+      };
+    });
+  };
+
   return (
     <div className="space-y-14">
       {checkin}
@@ -161,6 +182,22 @@ export default function Dashboard() {
       </section>
 
       <WeekSummary sets={sets} cardio={cardio} meals={meals} today={today} />
+
+      {feedback && (
+        <section className="space-y-3 border border-white/10 p-6">
+          <p className="label">주간 피드백</p>
+          <p className="text-sm text-zinc-300">{feedback.message}</p>
+          <p className="font-mono text-[11px] text-zinc-500">
+            지난 7일 평균 {feedback.avgKg}kg · 직전 7일 {feedback.prevAvgKg}kg
+            {feedback.expectedWeeklyKg !== null && ` · 목표 ${feedback.expectedWeeklyKg > 0 ? "+" : ""}${feedback.expectedWeeklyKg}kg/주`}
+          </p>
+          {feedback.suggestKcal !== 0 && (
+            <button onClick={applyFeedback} className="btn-primary">
+              하루 {feedback.suggestKcal > 0 ? "+" : ""}{feedback.suggestKcal}kcal 적용
+            </button>
+          )}
+        </section>
+      )}
 
       <section className="space-y-4 border border-white/10 p-6">
         <div className="flex items-center justify-between">
