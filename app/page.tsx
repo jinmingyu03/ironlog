@@ -51,31 +51,38 @@ export default function Dashboard() {
   };
 
   if (!profile) {
+    const todaySetsNoProfile = sets.filter((s) => s.date === today);
+    const volumeNoProfile = Math.round(todaySetsNoProfile.reduce((s, x) => s + x.weightKg * x.reps, 0));
+    const sumMeal = (k: "kcal" | "carbsG" | "proteinG" | "fatG") => todayMeals.reduce((s, m) => s + m[k], 0);
     return (
       <div className="space-y-12">
         <LandingHero />
-      <section className="grid gap-12 py-10 lg:grid-cols-[1.4fr_1fr] lg:items-end">
-        <div>
-          <p className="eyebrow">Strength · Log · Repeat</p>
-          <h1 className="page-title">
-            Lift.<br />
-            Log.<br />
-            <span className="text-accent">Repeat.</span>
-          </h1>
-          <p className="page-sub">
-            체중, 식단, 운동, 컨디션, 유산소를 한 곳에 모읍니다. 목적에 맞는 칼로리와 단백질 목표를 계산하고, 기록이 쌓일수록 다음 세트가 선명해집니다.
-          </p>
-          <div className="mt-10 flex flex-wrap gap-3">
-            <Link href="/goal" className="btn-primary">Set goal →</Link>
-            <Link href="/backup" className="btn-ghost">Import data</Link>
-          </div>
-        </div>
-        <ul className="divide-y divide-white/10 border-y border-white/10 font-mono text-xs uppercase tracking-[0.15em] text-zinc-500">
-          {["01 Weight · 7일 추세", "02 Diet · 텍스트 입력", "03 Workout · 스트렝스 5x5", "04 Recovery · 컨디션 신호등", "05 Cardio · 페이백", "06 Calendar · 과거 기록"].map((t, i) => (
-            <li key={t} className="reveal py-3" style={{ animationDelay: `${i * 80}ms` }}>{t}</li>
-          ))}
-        </ul>
-      </section>
+        <section className="grid gap-px bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
+          <Link href="/workout" className="group bg-black p-6 transition hover:bg-white/[0.03]">
+            <p className="label">오늘 운동</p>
+            <p className="stat-value">{todaySetsNoProfile.length}<span className="ml-1 text-base text-zinc-600">세트</span></p>
+            <p className="mt-2 font-mono text-[11px] text-zinc-500">volume {volumeNoProfile.toLocaleString()} kg</p>
+          </Link>
+          <Link href="/diet" className="group bg-black p-6 transition hover:bg-white/[0.03]">
+            <p className="label">오늘 칼로리</p>
+            <p className="stat-value">{Math.round(sumMeal("kcal"))}<span className="ml-1 text-base text-zinc-600">kcal</span></p>
+            <p className="mt-2 font-mono text-[11px] text-zinc-500">목표는 GOAL에서 설정</p>
+          </Link>
+          <Link href="/diet" className="group bg-black p-6 transition hover:bg-white/[0.03]">
+            <p className="label">탄수화물</p>
+            <p className="stat-value">{Math.round(sumMeal("carbsG"))}<span className="ml-1 text-base text-zinc-600">g</span></p>
+            <p className="mt-2 font-mono text-[11px] text-zinc-500">오늘 섭취</p>
+          </Link>
+          <Link href="/diet" className="group bg-black p-6 transition hover:bg-white/[0.03]">
+            <p className="label">단백질 · 지방</p>
+            <p className="stat-value">{Math.round(sumMeal("proteinG"))}<span className="ml-1 text-base text-zinc-600">/ {Math.round(sumMeal("fatG"))}g</span></p>
+            <p className="mt-2 font-mono text-[11px] text-zinc-500">오늘 섭취</p>
+          </Link>
+        </section>
+        <section className="flex flex-wrap gap-3">
+          <Link href="/goal" className="btn-primary">목표 설정하기 →</Link>
+          <Link href="/backup" className="btn-ghost">데이터 가져오기</Link>
+        </section>
       </div>
     );
   }
@@ -127,8 +134,8 @@ export default function Dashboard() {
 
       <section className="grid gap-px bg-white/10 md:grid-cols-2 xl:grid-cols-4">
         <MacroRing href="/diet" label="Calories" eaten={kcalEaten} goal={kcalGoal} unit="kcal" />
-        <MacroRing href="/diet" label="Protein" eaten={proteinEaten} goal={proteinGoal} unit="g" />
         <MacroRing href="/diet" label="Carbs" eaten={carbsEaten} goal={carbsGoal} unit="g" note={payback > 0 ? `유산소 +${payback}g 포함` : undefined} />
+        <MacroRing href="/diet" label="Protein" eaten={proteinEaten} goal={proteinGoal} unit="g" />
         <MacroRing href="/diet" label="Fat" eaten={fatEaten} goal={fatGoal} unit="g" />
         <Link href="/weight" className="group bg-black p-6 transition hover:bg-white/[0.03]">
           <p className="label">Weight</p>

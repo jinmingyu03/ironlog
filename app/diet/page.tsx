@@ -108,8 +108,8 @@ export default function DietPage() {
 
       <section className="card grid gap-4 sm:grid-cols-4">
         <MacroBar label="칼로리" value={sum("kcal")} goal={kcalGoal} unit="kcal" />
-        <MacroBar label="단백질" value={sum("proteinG")} goal={proteinGoal} unit="g" />
         <MacroBar label="탄수화물" value={sum("carbsG")} goal={null} unit="g" />
+        <MacroBar label="단백질" value={sum("proteinG")} goal={proteinGoal} unit="g" />
         <MacroBar label="지방" value={sum("fatG")} goal={null} unit="g" />
       </section>
 
