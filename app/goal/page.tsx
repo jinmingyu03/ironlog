@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BIRTH_YEAR_MIN, ageFromBirthYear, useAppData, useCurrentYear, type Goal, type Sex } from "@/lib/store";
+import { BIRTH_YEAR_MIN, ageFromBirthYear, todayStr, useAppData, useCurrentYear, type Goal, type Sex } from "@/lib/store";
 import { GOAL_LABEL, WEEKDAY_LABEL, bmr, cheatKcalTarget, pacePlan, targetKcal, targetProtein } from "@/lib/calc";
 import type { Profile } from "@/lib/store";
 
@@ -70,7 +70,14 @@ export default function GoalPage() {
       profile.goalWeeks = gw;
     }
     if (cheatWeekday !== "") profile.cheatWeekday = Number(cheatWeekday);
-    update((prev) => ({ ...prev, profile }));
+    update((prev) => {
+      // 체중 기록이 없으면 입력한 현재 체중을 오늘 날짜로 저장해 칼로리 목표가 비지 않게 한다
+      const hasWeight = prev.weights.length > 0;
+      const weights = hasWeight || !(weightKg > 0)
+        ? prev.weights
+        : [{ id: `goal-${Date.now().toString(36)}`, date: todayStr(), weightKg }];
+      return { ...prev, profile, weights };
+    });
     setSaved(true);
     setTimeout(() => setSaved(false), 1500);
   };

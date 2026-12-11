@@ -26,6 +26,7 @@ export default function DailyCheckin({
   const [fatigue, setFatigue] = useState(2);
   const [soreness, setSoreness] = useState(2);
   const [taken, setTaken] = useState<string[]>([]);
+  const [newName, setNewName] = useState("");
 
   // 데이터 로드와 날짜 확정 후 한 번만 판단한다
   useEffect(() => {
@@ -70,6 +71,17 @@ export default function DailyCheckin({
   const toggle = (name: string) =>
     setTaken((cur) => (cur.includes(name) ? cur.filter((n) => n !== name) : [...cur, name]));
 
+  /** 등록 목록에 추가하고 바로 오늘 복용으로 체크한다 */
+  const addSupp = () => {
+    const name = newName.trim();
+    if (!name) return;
+    if (!data.supplements.includes(name)) {
+      update((prev) => ({ ...prev, supplements: [...prev.supplements, name] }));
+    }
+    setTaken((cur) => (cur.includes(name) ? cur : [...cur, name]));
+    setNewName("");
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
       <div role="dialog" aria-modal="true" aria-label="오늘 체크인" className="fade-in w-full max-w-md space-y-6 rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-2xl">
@@ -91,9 +103,11 @@ export default function DailyCheckin({
         <ScaleRow label="피로도" value={fatigue} onChange={setFatigue} />
         <ScaleRow label="근육통" value={soreness} onChange={setSoreness} />
 
-        {data.supplements.length > 0 && (
-          <div className="space-y-2">
-            <p className="label">오늘 복용한 영양제</p>
+        <div className="space-y-2">
+          <p className="label">오늘 복용한 영양제</p>
+          {data.supplements.length === 0 ? (
+            <p className="text-sm text-zinc-500">등록된 영양제가 없습니다. 아래에서 추가하면 다음부터 체크할 수 있습니다.</p>
+          ) : (
             <ul className="grid gap-2 sm:grid-cols-2">
               {data.supplements.map((name) => {
                 const on = taken.includes(name);
@@ -110,8 +124,18 @@ export default function DailyCheckin({
                 );
               })}
             </ul>
+          )}
+          <div className="flex gap-2">
+            <input
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && addSupp()}
+              placeholder="영양제 이름 (예: 비타민D)"
+              className="input flex-1"
+            />
+            <button onClick={addSupp} className="btn-ghost !py-2">추가</button>
           </div>
-        )}
+        </div>
 
         <div className="flex items-center justify-between gap-3 pt-2">
           <button onClick={close} className="text-xs text-zinc-500 hover:underline">나중에 하기</button>
