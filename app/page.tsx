@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import LandingHero from "@/components/LandingHero";
+import { useCountUp } from "@/lib/useCountUp";
 import { useAppData, useCurrentYear, useToday } from "@/lib/store";
 import {
   GOAL_LABEL,
@@ -272,10 +273,12 @@ function Ring({ pct, center }: { pct: number; center: string }) {
           stroke="currentColor"
           strokeWidth="8"
           strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - pct / 100)}
-          className={`transition-all duration-700 ease-out ${done ? "text-action" : "text-accent"}`}
-          style={{ filter: done ? "drop-shadow(0 0 6px rgba(232,131,58,0.6))" : undefined }}
+          className={`ring-progress ${done ? "text-action" : "text-accent"}`}
+          style={{
+            "--ring-len": c,
+            "--ring-off": c * (1 - Math.min(100, Math.max(0, pct)) / 100),
+            filter: done ? "drop-shadow(0 0 6px rgba(232,131,58,0.6))" : undefined,
+          } as React.CSSProperties}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center font-mono text-sm font-black leading-tight tabular-nums">
@@ -286,10 +289,11 @@ function Ring({ pct, center }: { pct: number; center: string }) {
 }
 
 function Metric({ href, label, value, unit, pct }: { href: string; label: string; value: number; unit: string; pct: number }) {
+  const shown = useCountUp(value);
   return (
     <Link href={href} className="group bg-black p-6 transition hover:bg-white/[0.03]">
       <p className="label">{label}</p>
-      <p className="stat-value">{value}</p>
+      <p className="stat-value">{shown}</p>
       <p className="mt-2 font-mono text-[11px] text-zinc-500">{unit}</p>
       <div className="mt-4 h-px w-full bg-white/10">
         <div className="h-px bg-accent transition-all duration-700" style={{ width: `${pct}%` }} />

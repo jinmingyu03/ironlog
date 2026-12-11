@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import RestTimer from "@/components/RestTimer";
 import { useAppData, useToday, uid } from "@/lib/store";
 import type { LiftKey } from "@/lib/store";
@@ -335,9 +336,10 @@ export default function WorkoutPage() {
               <p className="text-sm text-zinc-500">이 날짜의 세트가 없습니다.</p>
             ) : (
               <ul className="divide-y divide-zinc-800">
+                <AnimatePresence initial={false}>
                 {daySets.map((s, i) =>
                   editingId === s.id ? (
-                    <li key={s.id} className="grid gap-2 py-3 text-sm sm:grid-cols-[1fr_100px_100px_auto] sm:items-center">
+                    <motion.li key={s.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -16 }} className="grid gap-2 py-3 text-sm sm:grid-cols-[1fr_100px_100px_auto] sm:items-center">
                       <span className="font-medium">{s.exercise}</span>
                       <input type="number" step="0.5" className="input !py-1" value={editDraft.weightKg} onChange={(e) => setEditDraft((d) => ({ ...d, weightKg: e.target.value }))} aria-label="중량" />
                       <input type="number" className="input !py-1" value={editDraft.reps} onChange={(e) => setEditDraft((d) => ({ ...d, reps: e.target.value }))} aria-label="반복" />
@@ -345,9 +347,9 @@ export default function WorkoutPage() {
                         <button onClick={() => saveEdit(s.id)} className="text-xs text-action hover:underline">저장</button>
                         <button onClick={() => setEditingId(null)} className="text-xs text-zinc-500 hover:underline">취소</button>
                       </span>
-                    </li>
+                    </motion.li>
                   ) : (
-                    <li key={s.id} className="flex items-center justify-between py-3 text-sm">
+                    <motion.li key={s.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -16 }} className="flex items-center justify-between py-3 text-sm">
                       <span>
                         <span className="mr-2 text-zinc-500">{i + 1}.</span>
                         <span className="font-medium">{s.exercise}</span>
@@ -358,9 +360,10 @@ export default function WorkoutPage() {
                         <button onClick={() => startEdit(s)} className="text-xs text-zinc-400 hover:underline">수정</button>
                         <button onClick={() => remove(s.id)} className="text-xs text-red-400 hover:underline">삭제</button>
                       </span>
-                    </li>
+                    </motion.li>
                   ),
                 )}
+                </AnimatePresence>
               </ul>
             )}
           </div>
