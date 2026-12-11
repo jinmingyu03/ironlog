@@ -1,31 +1,67 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(249, 115, 22, 0.14), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(236, 72, 153, 0.08), transparent 55%),
+    #09090b;
+  background-attachment: fixed;
+}
+
 @layer components {
   .card {
-    @apply rounded-2xl border border-zinc-800/80 bg-zinc-900/60 p-6 shadow-sm shadow-black/20;
+    @apply relative rounded-3xl border border-white/[0.07] bg-white/[0.03] p-6 backdrop-blur-xl shadow-[0_8px_30px_rgb(0,0,0,0.35)];
+  }
+  .card-hover {
+    @apply transition duration-300 hover:-translate-y-0.5 hover:border-orange-500/40 hover:bg-white/[0.05];
   }
   .page-title {
-    @apply text-3xl font-black tracking-tight;
+    @apply text-4xl font-black tracking-tight md:text-5xl;
+    background: linear-gradient(120deg, #ffffff 30%, #fdba74 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
   .page-sub {
-    @apply mt-1 text-sm text-zinc-400;
+    @apply mt-3 max-w-2xl text-[15px] leading-relaxed text-zinc-400;
+  }
+  .eyebrow {
+    @apply mb-2 inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1 text-[11px] font-semibold tracking-widest text-orange-300;
   }
   .section-title {
-    @apply mb-4 text-base font-semibold text-zinc-100;
+    @apply mb-4 text-[15px] font-semibold tracking-tight text-zinc-100;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center rounded-xl bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-400 active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_30px_-10px_rgba(249,115,22,0.6)] transition duration-200 hover:brightness-110 active:scale-[0.97];
   }
   .btn-ghost {
-    @apply inline-flex items-center justify-center rounded-xl border border-zinc-700 px-3.5 py-2 text-sm font-medium text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800;
+    @apply inline-flex items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm font-medium text-zinc-200 transition duration-200 hover:border-white/25 hover:bg-white/[0.07] active:scale-[0.97];
   }
   .input {
-    @apply w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20;
+    @apply w-full rounded-2xl border border-white/10 bg-zinc-950/60 px-4 py-3 text-sm text-zinc-100 placeholder:text-zinc-600 transition focus:border-orange-500/70 focus:bg-zinc-950 focus:outline-none focus:ring-4 focus:ring-orange-500/15;
+    color-scheme: dark;
   }
   .label {
-    @apply mb-1.5 block text-xs font-medium text-zinc-400;
+    @apply mb-2 block text-xs font-medium tracking-wide text-zinc-400;
   }
   .stat-value {
-    @apply mt-2 text-3xl font-black tabular-nums tracking-tight;
+    @apply mt-2 text-4xl font-black tabular-nums tracking-tight;
+  }
+  .chip {
+    @apply rounded-full border px-4 py-2 text-sm font-medium transition duration-200;
+  }
+  .chip-on {
+    @apply border-orange-500/60 bg-orange-500/15 text-orange-200 shadow-[0_0_0_4px_rgba(249,115,22,0.08)];
+  }
+  .chip-off {
+    @apply border-white/10 text-zinc-400 hover:border-white/25 hover:text-zinc-100;
   }
 }

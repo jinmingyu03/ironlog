@@ -69,11 +69,12 @@ export default function DietPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <section className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-10">
+      <section className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <h1 className="text-2xl font-bold">식단 기록</h1>
-          <p className="text-sm text-zinc-400">음식을 직접 입력하고, 잘못 입력했으면 수정하거나 삭제할 수 있습니다.</p>
+          <span className="eyebrow">DIET</span>
+          <h1 className="page-title">식단 기록</h1>
+          <p className="page-sub">음식을 직접 입력하고, 잘못 입력했으면 수정하거나 삭제할 수 있습니다.</p>
         </div>
         <div>
           <label className="label" htmlFor="ddate">날짜</label>

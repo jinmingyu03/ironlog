@@ -22,17 +22,22 @@ export default function Dashboard() {
 
   if (!profile) {
     return (
-      <section className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-gradient-to-br from-zinc-900 via-zinc-900 to-orange-950/40 p-10 text-center md:p-16">
-        <p className="text-xs font-semibold tracking-[0.3em] text-orange-500">IRONLOG</p>
-        <h1 className="mt-4 text-4xl font-black tracking-tight md:text-5xl">
-          기록이 쌓일수록<br />다음 세트가 선명해집니다
-        </h1>
-        <p className="mx-auto mt-5 max-w-xl text-zinc-400">
-          체중, 식단, 운동, 수면 컨디션, 유산소를 한 곳에 모으고 목적에 맞는 칼로리와 단백질 목표를 계산합니다.
-        </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link href="/goal" className="btn-primary">목표 설정 시작</Link>
-          <Link href="/backup" className="btn-ghost">백업 파일 가져오기</Link>
+      <section className="relative overflow-hidden rounded-[2rem] border border-white/[0.08] bg-zinc-900/40 px-8 py-16 md:px-16 md:py-24">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-orange-500/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-16 h-80 w-80 rounded-full bg-rose-500/15 blur-3xl" />
+        <div className="relative max-w-2xl">
+          <span className="eyebrow">● 피트니스 기록 · 목표 계산</span>
+          <h1 className="mt-6 text-5xl font-black leading-[1.05] tracking-tight md:text-6xl">
+            기록이 쌓일수록<br />
+            <span className="bg-gradient-to-r from-orange-400 to-rose-400 bg-clip-text text-transparent">다음 세트가 선명해집니다</span>
+          </h1>
+          <p className="mt-6 max-w-xl text-base leading-relaxed text-zinc-400">
+            체중, 식단, 운동, 수면 컨디션, 유산소를 한 곳에 모으고, 목적에 맞는 칼로리와 단백질 목표를 계산합니다.
+          </p>
+          <div className="mt-10 flex flex-wrap gap-3">
+            <Link href="/goal" className="btn-primary">목표 설정 시작하기</Link>
+            <Link href="/backup" className="btn-ghost">백업 파일 가져오기</Link>
+          </div>
         </div>
       </section>
     );
@@ -64,16 +69,16 @@ export default function Dashboard() {
   const pctOf = (v: number, g: number | null) => (g ? Math.min(100, Math.round((v / g) * 100)) : 0);
 
   return (
-    <div className="space-y-8">
-      <section className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-10">
+      <section className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <p className="text-xs font-semibold tracking-widest text-orange-500">{today}</p>
-          <h1 className="page-title mt-1">오늘의 요약</h1>
+          <span className="eyebrow">{today}</span>
+          <h1 className="page-title">오늘의 요약</h1>
           <p className="page-sub">{GOAL_LABEL[profile.goal]}</p>
         </div>
         {light && (
-          <div className="rounded-full border border-zinc-800 bg-zinc-900 px-4 py-2 text-sm">
-            {light.emoji} {light.label}
+          <div className="card !rounded-full !px-5 !py-3 text-sm font-medium">
+            <span className="mr-2">{light.emoji}</span>{light.label}
           </div>
         )}
       </section>
@@ -138,32 +143,39 @@ export default function Dashboard() {
 
 function Card({ title, href, children }: { title: string; href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="card block transition hover:border-orange-500/50">
-      <p className="text-xs font-medium text-zinc-400">{title}</p>
+    <Link href={href} className="card card-hover block">
+      <p className="text-xs font-medium tracking-wide text-zinc-400">{title}</p>
       <div className="mt-1">{children}</div>
     </Link>
   );
 }
 
 function Ring({ title, value, goal, unit, pct, href }: { title: string; value: number; goal: number | null; unit: string; pct: number; href: string }) {
-  const r = 26;
+  const r = 30;
   const c = 2 * Math.PI * r;
   return (
-    <Link href={href} className="card flex items-center gap-4 transition hover:border-orange-500/50">
-      <svg width="64" height="64" viewBox="0 0 64 64" className="shrink-0 -rotate-90">
-        <circle cx="32" cy="32" r={r} stroke="#27272a" strokeWidth="6" fill="none" />
-        <circle
-          cx="32" cy="32" r={r} stroke="#f97316" strokeWidth="6" fill="none" strokeLinecap="round"
-          strokeDasharray={c} strokeDashoffset={c - (c * pct) / 100}
-        />
-      </svg>
+    <Link href={href} className="card card-hover flex items-center gap-5">
+      <div className="relative shrink-0">
+        <svg width="76" height="76" viewBox="0 0 76 76" className="-rotate-90">
+          <defs>
+            <linearGradient id={`g-${unit}`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#fb923c" />
+              <stop offset="100%" stopColor="#f43f5e" />
+            </linearGradient>
+          </defs>
+          <circle cx="38" cy="38" r={r} stroke="rgba(255,255,255,0.06)" strokeWidth="7" fill="none" />
+          <circle
+            cx="38" cy="38" r={r} stroke={`url(#g-${unit})`} strokeWidth="7" fill="none" strokeLinecap="round"
+            strokeDasharray={c} strokeDashoffset={c - (c * Math.min(pct, 100)) / 100}
+            className="transition-all duration-700"
+          />
+        </svg>
+        <span className="absolute inset-0 flex items-center justify-center text-sm font-bold tabular-nums">{pct}%</span>
+      </div>
       <div className="min-w-0">
-        <p className="text-xs font-medium text-zinc-400">{title}</p>
-        <p className="mt-0.5 truncate text-xl font-black tabular-nums">
-          {Math.round(value)}
-          <span className="text-xs font-semibold text-zinc-500"> / {goal ?? "-"} {unit}</span>
-        </p>
-        <p className="text-xs text-zinc-500">{pct}% 달성</p>
+        <p className="text-xs font-medium tracking-wide text-zinc-400">{title}</p>
+        <p className="mt-1 truncate text-2xl font-black tabular-nums">{Math.round(value)}</p>
+        <p className="truncate text-xs text-zinc-500">목표 {goal ?? "-"} {unit}</p>
       </div>
     </Link>
   );

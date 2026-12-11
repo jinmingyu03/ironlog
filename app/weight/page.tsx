@@ -34,10 +34,11 @@ export default function WeightPage() {
     update((prev) => ({ ...prev, weights: prev.weights.filter((w) => w.id !== id) }));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       <section>
-        <h1 className="text-2xl font-bold">체중 기록</h1>
-        <p className="text-sm text-zinc-400">날짜별로 체중을 기록하면 7일 이동평균 추세선을 보여 줍니다. 같은 날짜는 덮어씁니다.</p>
+        <span className="eyebrow">WEIGHT</span>
+        <h1 className="page-title">체중 기록</h1>
+        <p className="page-sub">날짜별로 체중을 기록하면 7일 이동평균 추세선을 보여 줍니다. 같은 날짜는 덮어씁니다.</p>
       </section>
 
       <section className="card grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
