@@ -9,7 +9,6 @@ import {
   LIFT_LABEL,
   e1rm,
   roundPlate,
-  sl5x5Plan,
   sl5x5Suggest,
   workingFromOneRm,
   WORKING_PCT,
@@ -26,6 +25,7 @@ export default function WorkoutPage() {
   const [err, setErr] = useState("");
   const [mode, setMode] = useState<"direct" | "oneRm">("direct");
   const [view, setView] = useState<"strength" | "free">("strength");
+  const [failRepsByLift, setFailRepsByLift] = useState<Partial<Record<LiftKey, string>>>({});
   const [oneRm, setOneRm] = useState<Partial<Record<LiftKey, string>>>({});
 
   if (!loaded) return <p className="text-zinc-500">불러오는 중...</p>;
@@ -33,7 +33,6 @@ export default function WorkoutPage() {
   const goal = data.profile?.goal ?? "lean_bulk";
   const restDefault = REST_DEFAULT[goal];
   const daySets = data.sets.filter((s) => s.date === date);
-  const plan = sl5x5Plan(data.workingWeights);
 
   const bestByExercise: Record<string, number> = {};
   for (const s of data.sets) {
@@ -194,37 +193,58 @@ export default function WorkoutPage() {
           </div>
         )}
 
-        {plan.length === 0 ? (
-          <p className="text-sm text-zinc-500">작업 중량을 하나 이상 입력하면 오늘의 세트가 만들어집니다.</p>
-        ) : (
-          <div className="overflow-hidden rounded-xl border border-zinc-800">
-            <table className="w-full text-sm">
-              <thead className="bg-zinc-950 text-xs text-zinc-400">
-                <tr>
-                  <th className="px-4 py-2 text-left font-medium">종목</th>
-                  <th className="px-4 py-2 text-right font-medium">중량</th>
-                  <th className="px-4 py-2 text-right font-medium">반복</th>
-                  <th className="px-4 py-2 text-left font-medium">메모</th>
-                  <th className="px-4 py-2" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-800">
-                {plan.map((p, i) => (
-                  <tr key={i}>
-                    <td className="px-4 py-2">{p.exercise}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{p.weightKg} kg</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{p.reps}</td>
-                    <td className="px-4 py-2 text-xs text-zinc-500">{p.note}</td>
-                    <td className="px-4 py-2 text-right">
-                      <button onClick={() => addSet(p.exercise, p.weightKg, p.reps)} className="text-xs text-action hover:underline">
-                        기록
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          {LIFTS.map((k) => {
+            const w = data.workingWeights[k];
+            if (!w) return null;
+            const kg = roundPlate(w);
+            const todays = daySets.filter((s) => s.exercise === LIFT_LABEL[k] && roundPlate(s.weightKg) === kg);
+            const failReps = Number(failRepsByLift[k] ?? 4);
+            return (
+              <div key={k} className="rounded-xl border border-zinc-800 p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="font-bold">{LIFT_LABEL[k]} <span className="text-zinc-400 font-normal tabular-nums">{kg} kg × 5×5</span></p>
+                  <label className="flex items-center gap-2 text-xs text-zinc-500">
+                    실패 시 실제 횟수
+                    <input
+                      type="number"
+                      min={0}
+                      max={4}
+                      className="input !w-16 !py-1"
+                      value={failRepsByLift[k] ?? 4}
+                      onChange={(e) => setFailRepsByLift((prev) => ({ ...prev, [k]: e.target.value }))}
+                    />
+                  </label>
+                </div>
+                <ul className="divide-y divide-zinc-800 text-sm">
+                  {[0, 1, 2, 3, 4].map((i) => {
+                    const done = todays[i];
+                    return (
+                      <li key={i} className="flex items-center justify-between py-2">
+                        <span className="text-zinc-400">{i + 1}세트</span>
+                        {done ? (
+                          <span className="flex items-center gap-3">
+                            <span className={done.reps >= 5 ? "text-emerald-400" : "text-red-400"}>
+                              {done.reps >= 5 ? "성공 (5회)" : `실패 (${done.reps}회)`}
+                            </span>
+                            <button onClick={() => remove(done.id)} className="text-xs text-zinc-500 hover:underline">취소</button>
+                          </span>
+                        ) : (
+                          <span className="flex gap-2">
+                            <button onClick={() => addSet(LIFT_LABEL[k], kg, 5)} className="btn-ghost !py-1 !px-3 text-emerald-400">성공</button>
+                            <button onClick={() => addSet(LIFT_LABEL[k], kg, Math.min(4, Math.max(0, failReps)))} className="btn-ghost !py-1 !px-3 text-red-400">실패</button>
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+        {LIFTS.every((k) => !data.workingWeights[k]) && (
+          <p className="text-sm text-zinc-500">작업 중량을 하나 이상 입력하면 5세트 체크 카드가 나타납니다.</p>
         )}
 
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
