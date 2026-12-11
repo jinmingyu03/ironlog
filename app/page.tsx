@@ -16,29 +16,33 @@ export default function Dashboard() {
   const { data, loaded } = useAppData();
   const [today] = useToday();
 
-  if (!loaded) return <p className="text-zinc-500">불러오는 중...</p>;
+  if (!loaded) return <p className="font-mono text-xs uppercase tracking-widest text-zinc-600">loading...</p>;
 
   const { profile, weights, meals, sets, sleep, cardio } = data;
 
   if (!profile) {
     return (
-      <section className="relative overflow-hidden rounded-[2rem] border border-white/[0.08] bg-zinc-900/40 px-8 py-16 md:px-16 md:py-24">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-orange-500/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-16 h-80 w-80 rounded-full bg-rose-500/15 blur-3xl" />
-        <div className="relative max-w-2xl">
-          <span className="eyebrow">● 피트니스 기록 · 목표 계산</span>
-          <h1 className="mt-6 text-5xl font-black leading-[1.05] tracking-tight md:text-6xl">
-            기록이 쌓일수록<br />
-            <span className="bg-gradient-to-r from-orange-400 to-rose-400 bg-clip-text text-transparent">다음 세트가 선명해집니다</span>
+      <section className="grid gap-12 py-10 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+        <div>
+          <p className="eyebrow">Strength · Log · Repeat</p>
+          <h1 className="page-title">
+            Lift.<br />
+            Log.<br />
+            <span className="text-accent">Repeat.</span>
           </h1>
-          <p className="mt-6 max-w-xl text-base leading-relaxed text-zinc-400">
-            체중, 식단, 운동, 수면 컨디션, 유산소를 한 곳에 모으고, 목적에 맞는 칼로리와 단백질 목표를 계산합니다.
+          <p className="page-sub">
+            체중, 식단, 운동, 컨디션, 유산소를 한 곳에 모읍니다. 목적에 맞는 칼로리와 단백질 목표를 계산하고, 기록이 쌓일수록 다음 세트가 선명해집니다.
           </p>
           <div className="mt-10 flex flex-wrap gap-3">
-            <Link href="/goal" className="btn-primary">목표 설정 시작하기</Link>
-            <Link href="/backup" className="btn-ghost">백업 파일 가져오기</Link>
+            <Link href="/goal" className="btn-primary">Set goal →</Link>
+            <Link href="/backup" className="btn-ghost">Import data</Link>
           </div>
         </div>
+        <ul className="divide-y divide-white/10 border-y border-white/10 font-mono text-xs uppercase tracking-[0.15em] text-zinc-500">
+          {["01 Weight · 7일 추세", "02 Diet · AI 입력", "03 Workout · 5x5 / 5-3-1", "04 Recovery · 컨디션 신호등", "05 Cardio · 페이백", "06 Calendar · 과거 기록"].map((t) => (
+            <li key={t} className="py-3">{t}</li>
+          ))}
+        </ul>
       </section>
     );
   }
@@ -66,116 +70,78 @@ export default function Dashboard() {
   const weekAgo = ma.length >= 8 ? ma[ma.length - 8].ma : null;
   const trend = lastMa !== null && weekAgo !== null ? Math.round((lastMa - weekAgo) * 10) / 10 : null;
 
-  const pctOf = (v: number, g: number | null) => (g ? Math.min(100, Math.round((v / g) * 100)) : 0);
+  const pct = (v: number, g: number | null) => (g ? Math.min(100, Math.round((v / g) * 100)) : 0);
 
   return (
-    <div className="space-y-10">
-      <section className="flex flex-wrap items-end justify-between gap-6">
+    <div className="space-y-14">
+      <section className="grid gap-8 border-b border-white/10 pb-12 lg:grid-cols-[1fr_auto] lg:items-end">
         <div>
-          <span className="eyebrow">{today}</span>
-          <h1 className="page-title">오늘의 요약</h1>
+          <p className="eyebrow">{today}</p>
+          <h1 className="page-title">Today</h1>
           <p className="page-sub">{GOAL_LABEL[profile.goal]}</p>
         </div>
         {light && (
-          <div className="card !rounded-full !px-5 !py-3 text-sm font-medium">
-            <span className="mr-2">{light.emoji}</span>{light.label}
+          <div className="flex items-center gap-3 border border-white/15 px-5 py-3 font-mono text-xs uppercase tracking-[0.15em]">
+            <span>{light.emoji}</span>
+            <span>{light.label}</span>
           </div>
         )}
       </section>
 
-      <section className="grid gap-4 md:grid-cols-4">
-        <Ring
-          title="칼로리"
-          value={kcalEaten}
-          goal={kcalGoal}
-          unit="kcal"
-          pct={pctOf(kcalEaten, kcalGoal)}
-          href="/diet"
-        />
-        <Ring
-          title="단백질"
-          value={proteinEaten}
-          goal={proteinGoal}
-          unit="g"
-          pct={pctOf(proteinEaten, proteinGoal)}
-          href="/diet"
-        />
-        <Card title="현재 체중" href="/weight">
-          <p className="stat-value">{latest ? `${latest.weightKg}` : "-"}<span className="ml-1 text-base font-semibold text-zinc-500">kg</span></p>
-          <p className="mt-2 text-xs text-zinc-500">
-            {lastMa ? `7일 평균 ${lastMa}kg` : "체중을 기록해 보세요"}
-            {trend !== null && (
-              <span className={trend <= 0 ? " text-emerald-400" : " text-orange-400"}>
-                {" "}· 1주 {trend > 0 ? "+" : ""}{trend}kg
-              </span>
-            )}
+      <section className="grid gap-px bg-white/10 md:grid-cols-4">
+        <Metric href="/diet" label="Calories" value={Math.round(kcalEaten)} unit={`/ ${kcalGoal ?? "-"} kcal`} pct={pct(kcalEaten, kcalGoal)} />
+        <Metric href="/diet" label="Protein" value={Math.round(proteinEaten)} unit={`/ ${proteinGoal ?? "-"} g`} pct={pct(proteinEaten, proteinGoal)} />
+        <Link href="/weight" className="group bg-black p-6 transition hover:bg-white/[0.03]">
+          <p className="label">Weight</p>
+          <p className="stat-value">{latest ? latest.weightKg : "—"}<span className="ml-1 text-base text-zinc-600">kg</span></p>
+          <p className="mt-3 font-mono text-[11px] text-zinc-500">
+            {lastMa ? `7d avg ${lastMa}` : "기록 필요"}
+            {trend !== null && <span className={trend <= 0 ? " text-accent" : " text-rose-400"}> · {trend > 0 ? "+" : ""}{trend}/wk</span>}
           </p>
-        </Card>
-        <Card title="컨디션" href="/sleep">
-          <p className="stat-value">{score !== null ? score : "-"}<span className="ml-1 text-base font-semibold text-zinc-500">/ 100</span></p>
-          <p className="mt-2 text-xs text-zinc-500">
-            {light ? `${light.emoji} 목표 중량 ${light.adjustPct === 0 ? "유지" : `${light.adjustPct}%`}` : "오늘 체크인 전"}
+        </Link>
+        <Link href="/sleep" className="group bg-black p-6 transition hover:bg-white/[0.03]">
+          <p className="label">Recovery</p>
+          <p className="stat-value">{score ?? "—"}<span className="ml-1 text-base text-zinc-600">/100</span></p>
+          <p className="mt-3 font-mono text-[11px] text-zinc-500">
+            {light ? `${light.emoji} ${light.adjustPct === 0 ? "목표 중량 유지" : `목표 중량 ${light.adjustPct}%`}` : "체크인 전"}
           </p>
-        </Card>
+        </Link>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-2">
-        <Card title="오늘 운동" href="/workout">
+      <section className="grid gap-px bg-white/10 md:grid-cols-2">
+        <Link href="/workout" className="group bg-black p-8 transition hover:bg-white/[0.03]">
+          <p className="label">Workout</p>
           {todaySets.length === 0 ? (
-            <p className="text-sm text-zinc-500">아직 기록된 세트가 없습니다.</p>
+            <p className="mt-3 text-sm text-zinc-500">오늘 기록된 세트가 없습니다.</p>
           ) : (
-            <p className="text-sm text-zinc-300">
-              <span className="text-2xl font-black text-zinc-100">{todaySets.length}</span> 세트 · 총 볼륨 <span className="font-semibold">{volume.toLocaleString()} kg</span>
+            <p className="mt-3 font-mono text-sm text-zinc-300">
+              <span className="text-4xl font-bold text-zinc-100">{todaySets.length}</span> sets · volume <span className="text-accent">{volume.toLocaleString()} kg</span>
             </p>
           )}
-        </Card>
-        <Card title="유산소 · 탄수화물 페이백" href="/cardio">
-          <p className="text-sm text-zinc-300">
-            소모 <span className="font-semibold">{burned} kcal</span>
-            {payback > 0 && <> · 탄수화물 <span className="font-semibold text-emerald-400">+{payback}g</span> 추가 가능</>}
+          <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.15em] text-zinc-600 group-hover:text-accent">Open →</p>
+        </Link>
+        <Link href="/cardio" className="group bg-black p-8 transition hover:bg-white/[0.03]">
+          <p className="label">Cardio · Carb payback</p>
+          <p className="mt-3 font-mono text-sm text-zinc-300">
+            burned <span className="text-zinc-100">{burned} kcal</span>
+            {payback > 0 && <> · +<span className="text-accent">{payback} g</span> carbs</>}
           </p>
-          {burned === 0 && <p className="mt-2 text-xs text-zinc-500">오늘 유산소 기록이 없습니다.</p>}
-        </Card>
+          {burned === 0 && <p className="mt-3 text-sm text-zinc-500">오늘 유산소 기록이 없습니다.</p>}
+          <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.15em] text-zinc-600 group-hover:text-accent">Open →</p>
+        </Link>
       </section>
     </div>
   );
 }
 
-function Card({ title, href, children }: { title: string; href: string; children: React.ReactNode }) {
+function Metric({ href, label, value, unit, pct }: { href: string; label: string; value: number; unit: string; pct: number }) {
   return (
-    <Link href={href} className="card card-hover block">
-      <p className="text-xs font-medium tracking-wide text-zinc-400">{title}</p>
-      <div className="mt-1">{children}</div>
-    </Link>
-  );
-}
-
-function Ring({ title, value, goal, unit, pct, href }: { title: string; value: number; goal: number | null; unit: string; pct: number; href: string }) {
-  const r = 30;
-  const c = 2 * Math.PI * r;
-  return (
-    <Link href={href} className="card card-hover flex items-center gap-5">
-      <div className="relative shrink-0">
-        <svg width="76" height="76" viewBox="0 0 76 76" className="-rotate-90">
-          <defs>
-            <linearGradient id={`g-${unit}`} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#fb923c" />
-              <stop offset="100%" stopColor="#f43f5e" />
-            </linearGradient>
-          </defs>
-          <circle cx="38" cy="38" r={r} stroke="rgba(255,255,255,0.06)" strokeWidth="7" fill="none" />
-          <circle
-            cx="38" cy="38" r={r} stroke={`url(#g-${unit})`} strokeWidth="7" fill="none" strokeLinecap="round"
-            strokeDasharray={c} strokeDashoffset={c - (c * Math.min(pct, 100)) / 100}
-            className="transition-all duration-700"
-          />
-        </svg>
-        <span className="absolute inset-0 flex items-center justify-center text-sm font-bold tabular-nums">{pct}%</span>
-      </div>
-      <div className="min-w-0">
-        <p className="text-xs font-medium tracking-wide text-zinc-400">{title}</p>
-        <p className="mt-1 truncate text-2xl font-black tabular-nums">{Math.round(value)}</p>
-        <p className="truncate text-xs text-zinc-500">목표 {goal ?? "-"} {unit}</p>
+    <Link href={href} className="group bg-black p-6 transition hover:bg-white/[0.03]">
+      <p className="label">{label}</p>
+      <p className="stat-value">{value}</p>
+      <p className="mt-2 font-mono text-[11px] text-zinc-500">{unit}</p>
+      <div className="mt-4 h-px w-full bg-white/10">
+        <div className="h-px bg-accent transition-all duration-700" style={{ width: `${pct}%` }} />
       </div>
     </Link>
   );
