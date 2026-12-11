@@ -4,7 +4,16 @@ import { useState } from "react";
 import RestTimer from "@/components/RestTimer";
 import { useAppData, useToday, uid } from "@/lib/store";
 import type { LiftKey } from "@/lib/store";
-import { REST_DEFAULT, LIFT_LABEL, e1rm, roundPlate, sl5x5Plan, sl5x5Suggest, wendlerPlan, type PlannedSet } from "@/lib/calc";
+import {
+  REST_DEFAULT,
+  LIFT_LABEL,
+  e1rm,
+  roundPlate,
+  sl5x5Plan,
+  sl5x5Suggest,
+  workingFromOneRm,
+  WORKING_PCT,
+} from "@/lib/calc";
 
 const LIFTS: LiftKey[] = ["squat", "bench", "deadlift", "ohp"];
 
@@ -15,16 +24,15 @@ export default function WorkoutPage() {
   const [weightKg, setWeightKg] = useState("");
   const [reps, setReps] = useState("");
   const [err, setErr] = useState("");
+  const [mode, setMode] = useState<"direct" | "oneRm">("direct");
+  const [oneRm, setOneRm] = useState<Partial<Record<LiftKey, string>>>({});
 
   if (!loaded) return <p className="text-zinc-500">불러오는 중...</p>;
 
   const goal = data.profile?.goal ?? "lean_bulk";
   const restDefault = REST_DEFAULT[goal];
   const daySets = data.sets.filter((s) => s.date === date);
-  const plan: PlannedSet[] =
-    data.programName === "sl5x5"
-      ? sl5x5Plan(data.workingWeights)
-      : wendlerPlan(data.maxes, data.program531Week);
+  const plan = sl5x5Plan(data.workingWeights);
 
   const bestByExercise: Record<string, number> = {};
   for (const s of data.sets) {
@@ -32,18 +40,22 @@ export default function WorkoutPage() {
     if (!bestByExercise[s.exercise] || v > bestByExercise[s.exercise]) bestByExercise[s.exercise] = v;
   }
 
-  /** 기록에서 가장 높은 추정 1RM을 가져와 5/3/1 입력값을 채운다 */
-  const fillMaxFromLogs = () => {
-    const next: Partial<Record<LiftKey, number>> = { ...data.maxes };
-    for (const k of LIFTS) {
-      const v = bestByExercise[LIFT_LABEL[k]];
-      if (v) next[k] = Math.round(v * 2) / 2; // 0.5kg 단위
-    }
-    update((prev) => ({ ...prev, maxes: next }));
-  };
-
   const setWorking = (k: LiftKey, v: string) =>
     update((prev) => ({ ...prev, workingWeights: { ...prev.workingWeights, [k]: Number(v) || undefined } }));
+
+  /** 1RM 입력으로 작업 중량을 만들어 저장한다 */
+  const applyOneRm = (k: LiftKey) => {
+    const max = Number(oneRm[k]);
+    if (!max || max <= 0) return;
+    setWorking(k, String(workingFromOneRm(max)));
+  };
+
+  /** 기록에서 가장 높은 추정 1RM으로 채운 뒤 작업 중량을 계산한다 */
+  const fillFromLogs = (k: LiftKey) => {
+    const v = bestByExercise[LIFT_LABEL[k]];
+    if (!v) return;
+    setOneRm((prev) => ({ ...prev, [k]: String(Math.round(v * 2) / 2) }));
+  };
 
   const addSet = (ex: string, w: number, r: number) => {
     update((prev) => ({
@@ -63,61 +75,56 @@ export default function WorkoutPage() {
     setReps("");
   };
 
-  const setMax = (k: LiftKey, v: string) =>
-    update((prev) => ({ ...prev, maxes: { ...prev.maxes, [k]: Number(v) || undefined } }));
-
   const remove = (id: string) =>
     update((prev) => ({ ...prev, sets: prev.sets.filter((s) => s.id !== id) }));
+
+  const pctLabel = Math.round(WORKING_PCT * 100);
 
   return (
     <div className="space-y-8">
       <section>
         <h1 className="page-title">운동</h1>
         <p className="page-sub">
-          프로그램 템플릿으로 오늘 세트를 자동 생성하거나, 자유롭게 세트를 기록합니다. 목적 기준 기본 휴식은 {restDefault}초입니다.
+          StrongLifts 5x5 템플릿으로 오늘 세트를 만들고, 직접 세트도 기록할 수 있습니다. 목적 기준 기본 휴식은 {restDefault}초입니다.
         </p>
       </section>
 
       <section className="card space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="section-title !mb-0">프로그램 템플릿</h2>
+          <h2 className="section-title !mb-0">StrongLifts 5x5</h2>
           <div className="flex gap-2">
-            {(["sl5x5", "531"] as const).map((p) => (
+            {(["direct", "oneRm"] as const).map((m) => (
               <button
-                key={p}
-                onClick={() => update((prev) => ({ ...prev, programName: p }))}
-                className={`btn-ghost ${data.programName === p ? "!border-[#e8833a] !text-[#e8833a]" : ""}`}
+                key={m}
+                onClick={() => setMode(m)}
+                className={`btn-ghost ${mode === m ? "!border-[#e8833a] !text-[#e8833a]" : ""}`}
               >
-                {p === "sl5x5" ? "StrongLifts 5x5" : "Wendler 5/3/1"}
+                {m === "direct" ? "작업 중량 직접 입력" : "1RM으로 계산"}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="rounded-lg border border-white/10 bg-zinc-950 p-4 text-sm text-zinc-400">
-          {data.programName === "sl5x5" ? (
-            <div className="space-y-2">
-              <p>
-                <span className="font-bold text-zinc-200">StrongLifts 5x5</span>: 실제로 드는 <span className="text-action">작업 중량</span>을 넣으세요. 1RM이 아니라, 5회를 여유 있게 들 수 있는 무게가 기준입니다.
-              </p>
-              <ul className="list-disc space-y-1 pl-5 text-zinc-500">
-                <li>종목당 5세트 × 5회를 같은 무게로 진행합니다. 세트 사이 휴식은 목적별 기본값을 씁니다.</li>
-                <li>5회 × 5세트를 모두 성공하면 다음 훈련에 올립니다. 상체와 OHP는 2.5kg, 하체는 5kg입니다.</li>
-                <li>한 세트라도 5회를 못 채우면 같은 무게로 다시 하고, 3번 연속 실패하면 10% 낮춰서 다시 시작합니다.</li>
-              </ul>
-              <p className="text-xs text-zinc-600">
-                원본 StrongLifts는 데드리프트를 1×5, 바벨 로우를 포함하지만 이 앱은 아직 4종목 모두 5×5로 만듭니다. 원본 방식이 필요하면 알려 주세요.
-              </p>
-            </div>
-          ) : (
-            <p>
-              <span className="font-bold text-zinc-200">Wendler 5/3/1</span>: <span className="text-action">1RM</span>을 넣으면 훈련 맥스(1RM의 90%)를 기준으로 주차별 세트를 만듭니다.
-              기록에서 자동으로 채울 수도 있습니다.
-            </p>
-          )}
+        <div className="rounded-lg border border-white/10 bg-zinc-950 p-4 text-sm text-zinc-400 space-y-2">
+          <p>
+            <span className="font-bold text-zinc-200">작업 중량</span>은 5회 × 5세트를 여유 있게 끝낼 수 있는 무게입니다.
+            {mode === "oneRm" && (
+              <>
+                {" "}1RM을 넣으면 1RM의 <span className="text-action">{pctLabel}%</span>를 작업 중량으로 계산합니다. 이 비율은 시작점이며, 처음 몇 번 해 보고 조정하세요.
+              </>
+            )}
+          </p>
+          <ul className="list-disc space-y-1 pl-5 text-zinc-500">
+            <li>종목당 5세트 × 5회를 같은 무게로 진행합니다.</li>
+            <li>5회 × 5세트를 모두 성공하면 다음 훈련에 올립니다. 스쿼트·데드리프트는 5kg, 벤치·OHP는 2.5kg입니다.</li>
+            <li>한 번이라도 5회를 못 채우면 같은 무게로 다시 하고, 3번 연속 실패하면 10% 낮춥니다.</li>
+          </ul>
+          <p className="text-xs text-zinc-600">
+            원본 StrongLifts는 A/B일로 나눠 데드리프트를 1×5, 바벨 로우를 넣습니다. 이 앱은 4종목을 모두 5×5로 만듭니다.
+          </p>
         </div>
 
-        {data.programName === "sl5x5" ? (
+        {mode === "direct" ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {LIFTS.map((k) => (
               <div key={k}>
@@ -134,78 +141,47 @@ export default function WorkoutPage() {
               </div>
             ))}
           </div>
-        ) : null}
-
-        {data.programName === "sl5x5" && (
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {LIFTS.map((k) => {
-              const w = data.workingWeights[k];
-              if (!w) return null;
-              const s = sl5x5Suggest(k, w, data.sets);
-              return (
-                <div key={k} className="rounded-lg bg-zinc-950 p-3 text-xs">
-                  <p className="text-zinc-400">{LIFT_LABEL[k]} 다음 권장</p>
-                  {s ? (
-                    <>
-                      <p className="mt-1 font-mono text-base font-bold">
-                        {s.next} kg <span className="text-[11px] font-normal text-zinc-500">· {s.reason}</span>
-                      </p>
-                      {s.next !== roundPlate(w) && (
-                        <button onClick={() => setWorking(k, String(s.next))} className="mt-2 text-action hover:underline">
-                          적용
-                        </button>
-                      )}
-                    </>
-                  ) : (
-                    <p className="mt-1 text-zinc-500">기록이 없어 현재 중량으로 시작합니다.</p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-        {data.programName === "531" && (
-          <>
+        ) : (
+          <div className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {LIFTS.map((k) => (
-                <div key={k}>
-                  <label className="label" htmlFor={`max-${k}`}>{LIFT_LABEL[k]} 1RM (kg)</label>
-                  <input
-                    id={`max-${k}`}
-                    type="number"
-                    step="0.5"
-                    className="input"
-                    value={data.maxes[k] ?? ""}
-                    onChange={(e) => setMax(k, e.target.value)}
-                    placeholder="예: 100"
-                  />
-                </div>
-              ))}
+              {LIFTS.map((k) => {
+                const calc = Number(oneRm[k]) > 0 ? workingFromOneRm(Number(oneRm[k])) : null;
+                return (
+                  <div key={k}>
+                    <label className="label" htmlFor={`orm-${k}`}>{LIFT_LABEL[k]} 1RM (kg)</label>
+                    <div className="flex items-end gap-2">
+                      <input
+                        id={`orm-${k}`}
+                        type="number"
+                        step="0.5"
+                        className="input"
+                        value={oneRm[k] ?? ""}
+                        onChange={(e) => setOneRm((prev) => ({ ...prev, [k]: e.target.value }))}
+                        placeholder="예: 100"
+                      />
+                      <button onClick={() => applyOneRm(k)} disabled={!calc} className="btn-ghost whitespace-nowrap !py-2 disabled:opacity-40">
+                        {calc ? `${calc}kg 적용` : "적용"}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-            <div className="flex items-center justify-between gap-3 text-xs text-zinc-500">
-              <span>기록된 세트의 최고 추정 1RM(Epley)을 가져옵니다. 실제 1RM 테스트 결과가 있으면 직접 입력하는 쪽이 정확합니다.</span>
-              <button onClick={fillMaxFromLogs} className="btn-ghost whitespace-nowrap !py-2">기록에서 채우기</button>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+              <span>기록에서 가져오기 (최고 추정 1RM):</span>
+              {LIFTS.map((k) =>
+                bestByExercise[LIFT_LABEL[k]] ? (
+                  <button key={k} onClick={() => fillFromLogs(k)} className="text-action hover:underline">
+                    {LIFT_LABEL[k]} {Math.round(bestByExercise[LIFT_LABEL[k]])}kg
+                  </button>
+                ) : null,
+              )}
             </div>
-          </>
-        )}
-
-        {data.programName === "531" && (
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-zinc-400">주차</span>
-            {([1, 2, 3, 4] as const).map((w) => (
-              <button
-                key={w}
-                onClick={() => update((prev) => ({ ...prev, program531Week: w }))}
-                className={`btn-ghost ${data.program531Week === w ? "!border-[#e8833a] !text-[#e8833a]" : ""}`}
-              >
-                {w === 4 ? "디로드" : `${w}주차`}
-              </button>
-            ))}
           </div>
         )}
 
         {plan.length === 0 ? (
-          <p className="text-sm text-zinc-500">1RM을 하나 이상 입력하면 오늘의 세트가 만들어집니다.</p>
+          <p className="text-sm text-zinc-500">작업 중량을 하나 이상 입력하면 오늘의 세트가 만들어집니다.</p>
         ) : (
           <div className="overflow-hidden rounded-xl border border-zinc-800">
             <table className="w-full text-sm">
@@ -226,7 +202,7 @@ export default function WorkoutPage() {
                     <td className="px-4 py-2 text-right tabular-nums">{p.reps}</td>
                     <td className="px-4 py-2 text-xs text-zinc-500">{p.note}</td>
                     <td className="px-4 py-2 text-right">
-                      <button onClick={() => addSet(p.exercise, p.weightKg, p.reps)} className="text-xs text-[#e8833a] hover:underline">
+                      <button onClick={() => addSet(p.exercise, p.weightKg, p.reps)} className="text-xs text-action hover:underline">
                         기록
                       </button>
                     </td>
@@ -236,6 +212,33 @@ export default function WorkoutPage() {
             </table>
           </div>
         )}
+
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {LIFTS.map((k) => {
+            const w = data.workingWeights[k];
+            if (!w) return null;
+            const s = sl5x5Suggest(k, w, data.sets);
+            return (
+              <div key={k} className="rounded-lg bg-zinc-950 p-3 text-xs">
+                <p className="text-zinc-400">{LIFT_LABEL[k]} 다음 권장</p>
+                {s ? (
+                  <>
+                    <p className="mt-1 font-mono text-base font-bold">
+                      {s.next} kg <span className="text-[11px] font-normal text-zinc-500">· {s.reason}</span>
+                    </p>
+                    {s.next !== roundPlate(w) && (
+                      <button onClick={() => setWorking(k, String(s.next))} className="mt-2 text-action hover:underline">
+                        적용
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <p className="mt-1 text-zinc-500">기록이 없어 현재 중량으로 시작합니다.</p>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       <section className="grid gap-6 lg:grid-cols-[1fr_320px]">

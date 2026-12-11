@@ -294,45 +294,13 @@ export function sl5x5Suggest(
   return { next: target, reason: `최근 ${fails}회 실패 → 같은 무게 유지` };
 }
 
-/** Wendler 5/3/1: 훈련 맥스(1RM의 90%) 기준 주차별 세트 */
-const WENDLER: Record<1 | 2 | 3 | 4, { pct: number; reps: number; note: string }[]> = {
-  1: [
-    { pct: 0.65, reps: 5, note: "준비 5회" },
-    { pct: 0.75, reps: 5, note: "준비 5회" },
-    { pct: 0.85, reps: 5, note: "본세트 5회+" },
-  ],
-  2: [
-    { pct: 0.7, reps: 3, note: "준비 3회" },
-    { pct: 0.8, reps: 3, note: "준비 3회" },
-    { pct: 0.9, reps: 3, note: "본세트 3회+" },
-  ],
-  3: [
-    { pct: 0.75, reps: 5, note: "준비 5회" },
-    { pct: 0.85, reps: 3, note: "준비 3회" },
-    { pct: 0.95, reps: 1, note: "본세트 1회+" },
-  ],
-  4: [
-    { pct: 0.4, reps: 5, note: "디로드" },
-    { pct: 0.5, reps: 5, note: "디로드" },
-    { pct: 0.6, reps: 5, note: "디로드" },
-  ],
-};
+/**
+ * 1RM의 몇 %를 5x5 작업 중량으로 쓸지. 80%는 흔히 쓰는 시작점이며
+ * 공식 출처가 있는 값은 아니다. 사용자가 직접 입력한 작업 중량이 우선이다.
+ */
+export const WORKING_PCT = 0.8;
 
-export function wendlerPlan(oneRm: Partial<Record<LiftKey, number>>, week: 1 | 2 | 3 | 4): PlannedSet[] {
-  const lifts: LiftKey[] = ["squat", "bench", "deadlift", "ohp"];
-  const out: PlannedSet[] = [];
-  for (const k of lifts) {
-    const max = oneRm[k];
-    if (!max) continue;
-    const tm = max * 0.9;
-    for (const s of WENDLER[week]) {
-      out.push({
-        exercise: LIFT_LABEL[k],
-        weightKg: roundPlate(tm * s.pct),
-        reps: s.reps,
-        note: s.note,
-      });
-    }
-  }
-  return out;
+/** 1RM으로 5x5 작업 중량을 계산한다 (2.5kg 단위) */
+export function workingFromOneRm(oneRmKg: number): number {
+  return roundPlate(oneRmKg * WORKING_PCT);
 }
