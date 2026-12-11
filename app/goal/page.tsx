@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BIRTH_YEAR_MIN, ageFromBirthYear, useAppData, useCurrentYear, type Goal, type Sex } from "@/lib/store";
-import { GOAL_LABEL, bmr, targetKcal, targetProtein } from "@/lib/calc";
+import { GOAL_LABEL, WEEKDAY_LABEL, bmr, pacePlan, targetKcal, targetProtein } from "@/lib/calc";
 import type { Profile } from "@/lib/store";
 
 const GOALS: Goal[] = ["cut", "maintain", "lean_bulk", "strength"];
@@ -15,6 +15,9 @@ export default function GoalPage() {
   const [heightCm, setHeightCm] = useState(175);
   const [goal, setGoal] = useState<Goal>("lean_bulk");
   const [weightKg, setWeightKg] = useState(70);
+  const [targetWeightKg, setTargetWeightKg] = useState<string>("");
+  const [goalWeeks, setGoalWeeks] = useState<string>("");
+  const [cheatWeekday, setCheatWeekday] = useState<string>(""); // "" = 치팅 안 함
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -24,6 +27,9 @@ export default function GoalPage() {
       setBirthYear(data.profile.birthYear);
       setHeightCm(data.profile.heightCm);
       setGoal(data.profile.goal);
+      setTargetWeightKg(data.profile.targetWeightKg?.toString() ?? "");
+      setGoalWeeks(data.profile.goalWeeks?.toString() ?? "");
+      setCheatWeekday(data.profile.cheatWeekday?.toString() ?? "");
     }
     const latest = [...data.weights].sort((a, b) => b.date.localeCompare(a.date))[0];
     if (latest) setWeightKg(latest.weightKg);
@@ -33,14 +39,37 @@ export default function GoalPage() {
   const birthYearValid =
     ready && Number.isInteger(birthYear) && birthYear >= BIRTH_YEAR_MIN && birthYear <= currentYear;
   const age = ready ? ageFromBirthYear(birthYear, currentYear) : 0;
-  const preview: Profile = { sex, birthYear, heightCm, goal };
+  const tw = Number(targetWeightKg);
+  const gw = Number(goalWeeks);
+  const paceInputFilled = targetWeightKg.trim() !== "" || goalWeeks.trim() !== "";
+  const paceValid =
+    !paceInputFilled ||
+    (targetWeightKg.trim() !== "" && goalWeeks.trim() !== "" && tw > 0 && Number.isFinite(tw) && Number.isInteger(gw) && gw > 0 && gw <= 104);
+  const pacePreviewProfile: Profile = {
+    sex,
+    birthYear,
+    heightCm,
+    goal,
+    targetWeightKg: paceValid && paceInputFilled ? tw : undefined,
+    goalWeeks: paceValid && paceInputFilled ? gw : undefined,
+    cheatWeekday: cheatWeekday === "" ? undefined : Number(cheatWeekday),
+  };
+  const pace = pacePlan(pacePreviewProfile, weightKg);
+
+  const preview: Profile = pacePreviewProfile;
   const bmrVal = ready ? Math.round(bmr(preview, weightKg, currentYear)) : null;
   const kcal = ready ? targetKcal(preview, weightKg, currentYear) : null;
   const protein = targetProtein(preview, weightKg);
 
   const save = () => {
-    if (!birthYearValid) return;
-    update((prev) => ({ ...prev, profile: { sex, birthYear, heightCm, goal } }));
+    if (!birthYearValid || !paceValid) return;
+    const profile: Profile = { sex, birthYear, heightCm, goal };
+    if (paceInputFilled) {
+      profile.targetWeightKg = tw;
+      profile.goalWeeks = gw;
+    }
+    if (cheatWeekday !== "") profile.cheatWeekday = Number(cheatWeekday);
+    update((prev) => ({ ...prev, profile }));
     setSaved(true);
     setTimeout(() => setSaved(false), 1500);
   };
@@ -89,6 +118,72 @@ export default function GoalPage() {
           <label className="label" htmlFor="weight">현재 체중 (kg)</label>
           <input id="weight" type="number" step="0.1" className="input" value={weightKg} onChange={(e) => setWeightKg(Number(e.target.value))} />
         </div>
+        <div className="md:col-span-2 grid gap-4 border-t border-white/10 pt-4 md:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="targetWeight">목표 체중 (kg) · 선택</label>
+            <input
+              id="targetWeight"
+              type="number"
+              step="0.1"
+              placeholder="예: 75"
+              className="input"
+              value={targetWeightKg}
+              onChange={(e) => setTargetWeightKg(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="label" htmlFor="goalWeeks">목표 기간 (주) · 선택</label>
+            <input
+              id="goalWeeks"
+              type="number"
+              placeholder="예: 12"
+              className="input"
+              value={goalWeeks}
+              onChange={(e) => setGoalWeeks(e.target.value)}
+            />
+          </div>
+          <div className="md:col-span-2 text-xs">
+            {!paceInputFilled && (
+              <p className="text-zinc-500">목표 체중과 기간을 넣으면 주간 증감 속도에 맞춰 칼로리를 계산합니다. 비워두면 목적별 기본값을 씁니다.</p>
+            )}
+            {paceInputFilled && !paceValid && (
+              <p className="text-red-400">목표 체중과 기간(1~104주)을 모두 올바르게 입력하세요.</p>
+            )}
+            {paceInputFilled && paceValid && pace && (
+              <div className="space-y-1">
+                <p className="text-zinc-300">
+                  현재 {weightKg}kg → 목표 {tw}kg ({pace.diffKg >= 0 ? "+" : ""}{pace.diffKg.toFixed(1)}kg, {gw}주)
+                </p>
+                <p className="text-zinc-300">
+                  주당 {pace.weeklyKg >= 0 ? "+" : ""}{pace.weeklyKg.toFixed(2)}kg · 하루 칼로리 {pace.dailyDeltaKcal >= 0 ? "+" : ""}{pace.dailyDeltaKcal} kcal 보정
+                </p>
+                {pace.warning && <p className="text-amber-400">{pace.warning}</p>}
+                <p className="text-zinc-500">체중 1kg ≈ 7,700kcal로 가정한 추정치입니다. 실제 체중 변화는 기록을 보고 조정하세요.</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="md:col-span-2">
+          <span className="label">치팅 데이 (주 1회, 선택)</span>
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+            {[{ v: "", label: "안 함" }, ...WEEKDAY_LABEL.map((l, i) => ({ v: String(i), label: l }))].map((o) => (
+              <button
+                key={o.v || "none"}
+                onClick={() => setCheatWeekday(o.v)}
+                className={`rounded-lg border px-2 py-2 text-sm ${cheatWeekday === o.v ? "border-[#e8833a] bg-[#e8833a]/10 text-[#e8833a]" : "border-zinc-700 text-zinc-300 hover:bg-zinc-800"}`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-zinc-500">
+            {cheatWeekday === ""
+              ? "치팅 데이를 쓰지 않습니다. 매일 목적에 맞춘 칼로리를 적용합니다."
+              : `${WEEKDAY_LABEL[Number(cheatWeekday)]}요일은 목적과 관계없이 유지 칼로리(TDEE)로 계산하고, 단백질 목표는 그대로 둡니다.`}
+          </p>
+        </div>
+
         <div className="md:col-span-2">
           <span className="label">목적</span>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -113,10 +208,10 @@ export default function GoalPage() {
           <Result label="하루 단백질 목표" value={`${protein} g`} />
         </div>
         <p className="mt-4 text-xs text-zinc-500">
-          Mifflin-St Jeor 공식 기준이며 활동계수 1.55(주 3~5회 운동)를 적용했습니다. 목적별 보정은 커팅 -400, 린벌크 +250, 스트렝스 +150 kcal입니다.
+          Mifflin-St Jeor 공식 기준이며 활동계수 1.55(주 3~5회 운동)를 적용했습니다. 목표 체중과 기간을 넣으면 그 속도에 맞춘 보정을, 비우면 목적별 기본 보정(커팅 -400, 린벌크 +250, 스트렝스 +150 kcal)을 씁니다.
         </p>
         <div className="mt-6 flex items-center gap-3">
-          <button onClick={save} disabled={!birthYearValid} className="btn-primary disabled:opacity-40">저장</button>
+          <button onClick={save} disabled={!birthYearValid || !paceValid} className="btn-primary disabled:opacity-40">저장</button>
           {saved && <span className="text-sm text-emerald-400">저장되었습니다</span>}
         </div>
       </section>

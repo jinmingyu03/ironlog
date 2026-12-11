@@ -12,6 +12,12 @@ export interface Profile {
   birthYear: number;
   heightCm: number;
   goal: Goal;
+  /** 목표 체중(kg). 없으면 목적별 기본 칼로리 보정 사용 */
+  targetWeightKg?: number;
+  /** 목표 달성 기간(주). targetWeightKg과 함께 있을 때만 사용 */
+  goalWeeks?: number;
+  /** 치팅 요일 (0=일 ~ 6=토). 없으면 치팅 데이 없음 */
+  cheatWeekday?: number;
 }
 
 export const BIRTH_YEAR_MIN = 1930;

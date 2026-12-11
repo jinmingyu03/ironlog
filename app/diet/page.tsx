@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useAppData, useCurrentYear, useToday, uid, type MealEntry } from "@/lib/store";
-import { targetKcal, targetProtein } from "@/lib/calc";
+import { dailyKcalTarget, targetProtein } from "@/lib/calc";
 import AiMealInput, { type ParsedMeal } from "@/components/AiMealInput";
 
 const EMPTY = { name: "", kcal: "", carbsG: "", proteinG: "", fatG: "" };
@@ -22,7 +22,8 @@ export default function DietPage() {
     dayMeals.reduce((s, m) => s + m[k], 0);
 
   const latest = [...data.weights].sort((a, b) => b.date.localeCompare(a.date))[0];
-  const kcalGoal = data.profile && latest && year ? targetKcal(data.profile, latest.weightKg, year) : null;
+  const kcalGoal =
+    data.profile && latest && year && date ? dailyKcalTarget(data.profile, latest.weightKg, year, date) : null;
   const proteinGoal = data.profile && latest ? targetProtein(data.profile, latest.weightKg) : null;
 
   const setField = (k: keyof typeof EMPTY, v: string) => setForm((f) => ({ ...f, [k]: v }));

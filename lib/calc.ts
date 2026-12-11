@@ -8,7 +8,7 @@ export function bmr(p: Profile, weightKg: number, year: number): number {
   return p.sex === "male" ? base + 5 : base - 161;
 }
 
-/** 목적별 칼로리 보정치 (kcal/day) */
+/** 목적별 기본 칼로리 보정치 (kcal/day). 목표 체중이 없을 때 사용 */
 const GOAL_DELTA: Record<Goal, number> = {
   cut: -400,
   maintain: 0,
@@ -16,10 +16,71 @@ const GOAL_DELTA: Record<Goal, number> = {
   strength: 150,
 };
 
-/** 활동계수 1.55 (주 3~5회 운동 가정) */
+/** 체지방 1kg 상당 에너지 (근사치). 증가분에도 같은 값을 써서 단순화한 추정치 */
+export const KCAL_PER_KG = 7700;
+
+/** 주간 체중 변화율 권장 상한 (체중 대비 %). 초과 시 경고 */
+const MAX_WEEKLY_PCT = { loss: 1.0, gain: 0.5 } as const;
+
+export interface PacePlan {
+  weeks: number;
+  diffKg: number; // 목표 - 현재 (+증량 / -감량)
+  weeklyKg: number;
+  dailyDeltaKcal: number;
+  warning: string | null;
+}
+
+/** 목표 체중과 기간으로 주간 변화량과 하루 칼로리 조정치를 계산. 입력이 없으면 null */
+export function pacePlan(p: Profile, currentKg: number): PacePlan | null {
+  if (!p.targetWeightKg || !p.goalWeeks || p.goalWeeks <= 0 || currentKg <= 0) return null;
+  const weeks = p.goalWeeks;
+  const diffKg = p.targetWeightKg - currentKg;
+  const weeklyKg = diffKg / weeks;
+  const dailyDeltaKcal = Math.round((diffKg * KCAL_PER_KG) / (weeks * 7));
+
+  const weeklyPct = (Math.abs(weeklyKg) / currentKg) * 100;
+  const isLoss = diffKg < 0;
+  let warning: string | null = null;
+  if (diffKg === 0) {
+    warning = null;
+  } else if (isLoss && weeklyPct > MAX_WEEKLY_PCT.loss) {
+    warning = `주당 감량률이 체중의 ${weeklyPct.toFixed(2)}%입니다. 권장 상한 ${MAX_WEEKLY_PCT.loss}%를 넘어 근손실 위험이 큽니다. 기간을 늘리세요.`;
+  } else if (!isLoss && weeklyPct > MAX_WEEKLY_PCT.gain) {
+    warning = `주당 증량률이 체중의 ${weeklyPct.toFixed(2)}%입니다. 권장 상한 ${MAX_WEEKLY_PCT.gain}%를 넘어 지방 증가가 늘 수 있습니다. 기간을 늘리세요.`;
+  }
+  return { weeks, diffKg, weeklyKg, dailyDeltaKcal, warning };
+}
+
+/** 활동계수 1.55 (주 3~5회 운동 가정). 목표 기간이 있으면 그 속도에 맞춘 보정 사용 */
 export function targetKcal(p: Profile, weightKg: number, year: number): number {
   const tdee = bmr(p, weightKg, year) * 1.55;
-  return Math.round(tdee + GOAL_DELTA[p.goal]);
+  const pace = pacePlan(p, weightKg);
+  const delta = pace ? pace.dailyDeltaKcal : GOAL_DELTA[p.goal];
+  return Math.round(tdee + delta);
+}
+
+export const WEEKDAY_LABEL = ["일", "월", "화", "수", "목", "금", "토"];
+
+/** "YYYY-MM-DD" 문자열의 요일(0=일 ~ 6=토). 잘못된 값이면 -1 */
+export function weekdayOf(dateStr: string): number {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  if (!m) return -1;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getDay();
+}
+
+export function isCheatDay(p: Profile, dateStr: string): boolean {
+  if (p.cheatWeekday === undefined || p.cheatWeekday === null) return false;
+  return weekdayOf(dateStr) === p.cheatWeekday;
+}
+
+/**
+ * 해당 날짜의 칼로리 목표.
+ * 치팅 요일은 목적에 관계없이 유지 칼로리(TDEE)로 잡는다.
+ * 단백질 목표는 치팅 요일에도 그대로 둔다.
+ */
+export function dailyKcalTarget(p: Profile, weightKg: number, year: number, dateStr: string): number {
+  if (isCheatDay(p, dateStr)) return Math.round(bmr(p, weightKg, year) * 1.55);
+  return targetKcal(p, weightKg, year);
 }
 
 /** 목적별 단백질 권장량 (g/kg) */

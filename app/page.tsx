@@ -6,8 +6,8 @@ import {
   GOAL_LABEL,
   carbPaybackG,
   conditionScore,
+  dailyKcalTarget,
   movingAverage,
-  targetKcal,
   targetProtein,
   trafficLight,
 } from "@/lib/calc";
@@ -49,7 +49,7 @@ export default function Dashboard() {
   }
 
   const latest = [...weights].sort((a, b) => b.date.localeCompare(a.date))[0];
-  const kcalGoal = latest && year ? targetKcal(profile, latest.weightKg, year) : null;
+  const kcalGoal = latest && year && today ? dailyKcalTarget(profile, latest.weightKg, year, today) : null;
   const proteinGoal = latest ? targetProtein(profile, latest.weightKg) : null;
 
   const todayMeals = meals.filter((m) => m.date === today);
