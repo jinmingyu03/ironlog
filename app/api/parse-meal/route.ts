@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 export const maxDuration = 60;
 
 // 앞에서부터 순서대로 시도. 한도 초과(429)나 미제공(404)이면 다음 모델로 넘어감
-const MODELS = (process.env.GEMINI_MODELS ?? "gemini-3.5-flash-lite,gemini-2.5-flash-lite,gemini-2.0-flash")
+const MODELS = (process.env.GEMINI_MODELS ?? "gemini-3.8-flash,gemini-3.5-flash-lite,gemini-2.5-flash-lite,gemini-2.0-flash")
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);
