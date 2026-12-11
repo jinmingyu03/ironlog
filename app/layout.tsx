@@ -30,18 +30,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="sticky top-0 z-30 border-b border-white/10 bg-black/80 backdrop-blur-md">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
             <Link href="/" className="group flex items-baseline gap-2">
-              <span className="font-black text-xl tracking-[-0.03em]">IRON</span>
-              <span className="font-mono text-xl font-bold text-accent transition group-hover:translate-x-0.5">/LOG</span>
+              <span className="font-black text-2xl tracking-[-0.03em]">IRON</span>
+              <span className="font-mono text-2xl font-bold text-accent transition group-hover:translate-x-0.5">/LOG</span>
             </Link>
-            <span className="hidden font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-600 sm:inline">
+            <span className="hidden font-mono text-xs font-bold uppercase tracking-[0.2em] text-zinc-500 sm:inline">
               local · v1
             </span>
           </div>
           <nav className="mx-auto max-w-6xl overflow-x-auto px-6 pb-3">
-            <ul className="flex gap-6 font-mono text-[11px] uppercase tracking-[0.15em]">
+            <ul className="flex gap-7 font-mono text-sm font-bold uppercase tracking-[0.12em]">
               {NAV.map((n) => (
                 <li key={n.href}>
-                  <Link href={n.href} className="block whitespace-nowrap text-zinc-500 transition hover:text-accent">
+                  <Link href={n.href} className="block whitespace-nowrap text-zinc-400 transition hover:text-accent">
                     {n.label}
                   </Link>
                 </li>
