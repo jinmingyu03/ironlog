@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import NavLinks from "@/components/NavLinks";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
@@ -38,15 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </span>
           </div>
           <nav className="mx-auto max-w-6xl overflow-x-auto px-6 pb-3">
-            <ul className="flex gap-7 font-mono text-sm font-bold uppercase tracking-[0.12em]">
-              {NAV.map((n) => (
-                <li key={n.href}>
-                  <Link href={n.href} className="block whitespace-nowrap text-zinc-400 transition hover:text-accent">
-                    {n.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <NavLinks items={NAV} />
           </nav>
         </header>
 
