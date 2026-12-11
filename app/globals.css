@@ -3,7 +3,7 @@
 @theme {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Consolas, monospace;
-  --color-accent: #d4ff3a;
+  --color-accent: #7fa7c9;
 }
 
 :root {
@@ -19,7 +19,7 @@ body {
 }
 
 ::selection {
-  background: #d4ff3a;
+  background: #7fa7c9;
   color: #000;
 }
 
