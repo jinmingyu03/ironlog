@@ -19,6 +19,17 @@ import {
 const LIFTS: LiftKey[] = ["squat", "bench", "deadlift", "ohp"];
 
 /** 5x5 종목별 작업 중량 추이. 날짜별로 그 날 기록한 최대 중량을 한 점으로 그린다. */
+/** 같은 종목끼리 묶어 입력 순서를 유지한다. 종목 등장 순서도 유지. */
+function groupByExercise<T extends { exercise: string }>(sets: T[]): { exercise: string; sets: T[] }[] {
+  const map = new Map<string, T[]>();
+  for (const s of sets) {
+    const list = map.get(s.exercise);
+    if (list) list.push(s);
+    else map.set(s.exercise, [s]);
+  }
+  return [...map.entries()].map(([exercise, list]) => ({ exercise, sets: list }));
+}
+
 function WorkingTrend({ sets }: { sets: { date: string; exercise: string; weightKg: number; reps: number }[] }) {
   const byLift = LIFTS.map((k) => {
     const name = LIFT_LABEL[k];
@@ -95,6 +106,7 @@ export default function WorkoutPage() {
   const [exercise, setExercise] = useState("벤치프레스");
   const [weightKg, setWeightKg] = useState("");
   const [reps, setReps] = useState("");
+  const [setCount, setSetCount] = useState("1");
   const [err, setErr] = useState("");
   const [mode, setMode] = useState<"direct" | "oneRm">("direct");
   const [view, setView] = useState<"strength" | "free">("strength");
@@ -141,11 +153,14 @@ export default function WorkoutPage() {
   const add = () => {
     const w = Number(weightKg);
     const r = Number(reps);
+    const n = Number(setCount);
     if (!exercise.trim()) return setErr("종목을 입력하세요.");
     if (weightKg.trim() === "" || !Number.isFinite(w) || w < 0) return setErr("중량을 입력하세요. 맨몸 운동은 0을 입력하세요.");
     if (!r || r <= 0) return setErr("반복 횟수를 입력하세요.");
+    if (!Number.isInteger(n) || n < 1 || n > 20) return setErr("세트 수는 1~20 사이로 입력하세요.");
     setErr("");
-    addSet(exercise.trim(), w, r);
+    // 같은 무게·반복으로 세트 수만큼 한 번에 추가한다
+    for (let i = 0; i < n; i++) addSet(exercise.trim(), w, r);
     setReps("");
   };
 
@@ -378,7 +393,7 @@ export default function WorkoutPage() {
           <div className="card">
             <h2 className="section-title">자유 기록 (모든 종목)</h2>
             <p className="mb-4 text-xs text-zinc-500">5x5와 무관한 종목도 여기서 기록합니다. 종목명은 직접 입력할 수 있습니다.</p>
-            <div className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_1fr_auto] sm:items-end">
+            <div className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_1fr_0.7fr_auto] sm:items-end">
               <div>
                 <label className="label" htmlFor="wodate">날짜</label>
                 <input id="wodate" type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -400,6 +415,10 @@ export default function WorkoutPage() {
                 <label className="label" htmlFor="rp">반복</label>
                 <input id="rp" type="number" className="input" value={reps} onChange={(e) => setReps(e.target.value)} />
               </div>
+              <div>
+                <label className="label" htmlFor="sc">세트 수</label>
+                <input id="sc" type="number" min="1" max="20" className="input" value={setCount} onChange={(e) => setSetCount(e.target.value)} />
+              </div>
               <button onClick={add} className="btn-primary">추가</button>
             </div>
             {err && <p className="mt-3 text-sm text-red-400">{err}</p>}
@@ -410,36 +429,44 @@ export default function WorkoutPage() {
             {daySets.length === 0 ? (
               <EmptyState title="세트 없음" hint="위에서 종목과 중량, 반복을 입력해 추가하세요." />
             ) : (
-              <ul className="divide-y divide-zinc-800">
-                <AnimatePresence initial={false}>
-                {daySets.map((s, i) =>
-                  editingId === s.id ? (
-                    <motion.li key={s.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -16 }} className="grid gap-2 py-3 text-sm sm:grid-cols-[1fr_100px_100px_auto] sm:items-center">
-                      <span className="font-medium">{s.exercise}</span>
-                      <input type="number" step="0.5" className="input !py-1" value={editDraft.weightKg} onChange={(e) => setEditDraft((d) => ({ ...d, weightKg: e.target.value }))} aria-label="중량" />
-                      <input type="number" className="input !py-1" value={editDraft.reps} onChange={(e) => setEditDraft((d) => ({ ...d, reps: e.target.value }))} aria-label="반복" />
-                      <span className="flex gap-3">
-                        <button onClick={() => saveEdit(s.id)} className="text-xs text-action hover:underline">저장</button>
-                        <button onClick={() => setEditingId(null)} className="text-xs text-zinc-500 hover:underline">취소</button>
-                      </span>
-                    </motion.li>
-                  ) : (
-                    <motion.li key={s.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -16 }} className="flex items-center justify-between py-3 text-sm">
-                      <span>
-                        <span className="mr-2 text-zinc-500">{i + 1}.</span>
-                        <span className="font-medium">{s.exercise}</span>
-                        <span className="ml-3 tabular-nums">{s.weightKg === 0 ? "맨몸" : `${s.weightKg}kg`} × {s.reps}</span>
-                        {s.weightKg > 0 && <span className="ml-3 text-xs text-zinc-500">e1RM {e1rm(s.weightKg, s.reps)}kg</span>}
-                      </span>
-                      <span className="flex gap-3">
-                        <button onClick={() => startEdit(s)} className="text-xs text-zinc-400 hover:underline">수정</button>
-                        <button onClick={() => remove(s.id)} className="text-xs text-red-400 hover:underline">삭제</button>
-                      </span>
-                    </motion.li>
-                  ),
-                )}
-                </AnimatePresence>
-              </ul>
+              <div className="divide-y divide-zinc-800">
+                {groupByExercise(daySets).map((g) => (
+                  <div key={g.exercise} className="py-3">
+                    <p className="font-medium">
+                      {g.exercise} <span className="text-xs text-zinc-500">{g.sets.length}세트</span>
+                    </p>
+                    <ul className="mt-2 space-y-1">
+                      {g.sets.map((s, i) => (
+                        <li key={s.id} className="flex items-center justify-between text-sm">
+                          {editingId === s.id ? (
+                            <span className="grid w-full gap-2 sm:grid-cols-[1fr_100px_100px_auto] sm:items-center">
+                              <span className="text-zinc-500">{i + 1}세트</span>
+                              <input type="number" step="0.5" className="input !py-1" value={editDraft.weightKg} onChange={(e) => setEditDraft((d) => ({ ...d, weightKg: e.target.value }))} aria-label="중량" />
+                              <input type="number" className="input !py-1" value={editDraft.reps} onChange={(e) => setEditDraft((d) => ({ ...d, reps: e.target.value }))} aria-label="반복" />
+                              <span className="flex gap-3">
+                                <button onClick={() => saveEdit(s.id)} className="text-xs text-action hover:underline">저장</button>
+                                <button onClick={() => setEditingId(null)} className="text-xs text-zinc-500 hover:underline">취소</button>
+                              </span>
+                            </span>
+                          ) : (
+                            <>
+                              <span>
+                                <span className="mr-2 text-zinc-500">{i + 1}세트</span>
+                                <span className="tabular-nums">{s.weightKg === 0 ? "맨몸" : `${s.weightKg}kg`} × {s.reps}</span>
+                                {s.weightKg > 0 && <span className="ml-3 text-xs text-zinc-500">e1RM {e1rm(s.weightKg, s.reps)}kg</span>}
+                              </span>
+                              <span className="flex gap-3">
+                                <button onClick={() => startEdit(s)} className="text-xs text-zinc-400 hover:underline">수정</button>
+                                <button onClick={() => remove(s.id)} className="text-xs text-red-400 hover:underline">삭제</button>
+                              </span>
+                            </>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
 
