@@ -308,7 +308,8 @@ export function weeklyFeedback(
   } else {
     const wantDir = p.goal === "cut" ? -1 : p.goal === "maintain" ? 0 : 1;
     const dirOk = wantDir === 0 ? Math.abs(actualWeeklyKg) < 0.3 : Math.sign(actualWeeklyKg) === wantDir;
-    suggestKcal = dirOk ? 0 : Math.round(clamp(-wantDir * FEEDBACK_STEP * 2, -FEEDBACK_MAX_STEP, FEEDBACK_MAX_STEP) / FEEDBACK_STEP) * FEEDBACK_STEP;
+    // 목적과 반대로 가면 목적 방향의 반대로 보정한다. 감량(-1)인데 찌면 칼로리를 줄이고(음수), 증량(+1)인데 빠지면 늘린다(양수).
+    suggestKcal = dirOk ? 0 : Math.round(clamp(wantDir * FEEDBACK_STEP * 2, -FEEDBACK_MAX_STEP, FEEDBACK_MAX_STEP) / FEEDBACK_STEP) * FEEDBACK_STEP;
     message = dirOk ? "목적 방향으로 잘 가고 있습니다." : `목적과 반대로 ${actualWeeklyKg > 0 ? "+" : ""}${actualWeeklyKg}kg/주 변화 중입니다.`;
   }
 
