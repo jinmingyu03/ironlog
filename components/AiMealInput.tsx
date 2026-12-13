@@ -32,15 +32,21 @@ export default function AiMealInput({ onSave }: { onSave: (items: ParsedMeal[]) 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "분석에 실패했습니다.");
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error ?? "분석에 실패했습니다. 아래 수동 입력으로 직접 적어 저장할 수 있습니다.");
       setItems(json.items as ParsedMeal[]);
       setNotice(json.notice ?? null);
       if ((json.items as ParsedMeal[]).length === 0) {
-        setErr("인식된 음식이 없습니다. 기본 식품 사전에 있는 이름으로 다시 적어 주세요.");
+        setErr("인식된 음식이 없습니다. 다르게 적거나, 아래 수동 입력으로 직접 적어 저장해 주세요.");
       }
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "분석에 실패했습니다.");
+      // 네트워크 자체가 끊긴 경우(fetch 실패)도 같은 안내로 묶는다
+      const msg = e instanceof TypeError
+        ? "인터넷 연결을 확인해 주세요. 연결이 안 되면 아래 수동 입력으로 직접 적어 저장할 수 있습니다."
+        : e instanceof Error
+          ? e.message
+          : "분석에 실패했습니다. 아래 수동 입력으로 직접 적어 저장할 수 있습니다.";
+      setErr(msg);
     } finally {
       setLoading(false);
     }

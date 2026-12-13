@@ -55,9 +55,12 @@ export async function POST(req: Request) {
   if (!text) {
     return NextResponse.json({ error: "입력된 텍스트가 없습니다." }, { status: 400 });
   }
+  // 실패 메시지는 사용자가 다음에 무엇을 할지 알 수 있게 쓴다. 모두 수동 입력으로 우회할 수 있다.
+  const MANUAL = "아래 수동 입력으로 직접 적어 저장할 수 있습니다.";
+
   if (!process.env.GEMINI_API_KEY) {
     return NextResponse.json(
-      { error: "GEMINI_API_KEY가 설정되지 않았습니다. 환경 변수를 확인해 주세요." },
+      { error: `AI 분석을 쓸 수 없습니다(서버 설정 없음). ${MANUAL}` },
       { status: 503 },
     );
   }
@@ -66,13 +69,22 @@ export async function POST(req: Request) {
   try {
     llm = await parseWithLlm(text);
   } catch {
-    return NextResponse.json({ error: "AI 분석 중 오류가 났습니다. 잠시 후 다시 시도해 주세요." }, { status: 502 });
+    return NextResponse.json(
+      { error: `AI 분석 중 연결 오류가 났습니다. 잠시 뒤 다시 누르거나, ${MANUAL}` },
+      { status: 502 },
+    );
   }
   if (!llm) {
-    return NextResponse.json({ error: "AI 응답을 읽지 못했습니다. 잠시 후 다시 시도해 주세요." }, { status: 502 });
+    return NextResponse.json(
+      { error: `AI 응답을 받지 못했습니다. 잠시 뒤 다시 누르거나, ${MANUAL}` },
+      { status: 502 },
+    );
   }
   if (llm.length === 0) {
-    return NextResponse.json({ error: "음식을 찾지 못했습니다. 다르게 적어 주세요." }, { status: 422 });
+    return NextResponse.json(
+      { error: `음식을 찾지 못했습니다. 다르게 적거나, ${MANUAL}` },
+      { status: 422 },
+    );
   }
 
   return NextResponse.json({
