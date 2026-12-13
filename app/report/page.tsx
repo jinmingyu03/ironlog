@@ -118,13 +118,13 @@ export default function ReportPage() {
   );
 }
 
-/** 주간 피드백 문장. 잘한 것(목표 범위 안)을 먼저, 그다음 초과·부족을 말한다. */
+/** 주간 피드백 문장. 달성·초과·미달 순서로 말하고, 상태 단어에 색을 입힌다. */
 function feedbackLines(
   report: { avgKcal: number | null; avgCarbs: number | null; avgProtein: number | null; avgFat: number | null },
   kcalGoal: number | null,
   macros: { carbs: number; fat: number } | null,
   proteinGoal: number | null,
-): string[] {
+): React.ReactNode[] {
   const rows = [
     { label: "칼로리", s: goalStatus(report.avgKcal ?? NaN, kcalGoal) },
     { label: "탄수화물", s: goalStatus(report.avgCarbs ?? NaN, macros?.carbs ?? null) },
@@ -136,10 +136,19 @@ function feedbackLines(
   const ok = rows.filter((r) => r.s === "달성").map((r) => r.label);
   const over = rows.filter((r) => r.s === "초과").map((r) => r.label);
   const under = rows.filter((r) => r.s === "부족").map((r) => r.label);
-  const lines: string[] = [];
-  if (ok.length) lines.push(`${listWithJosa(ok)} 목표를 달성하였습니다.`);
-  if (over.length) lines.push(`${listWithJosa(over)} 목표를 초과하였습니다.`);
-  if (under.length) lines.push(`${listWithJosa(under)} 목표에 미달하였습니다.`);
+  const lines: React.ReactNode[] = [];
+  if (ok.length)
+    lines.push(
+      <>{listWithJosa(ok)} 목표를 <span className="font-bold text-accent">달성하였습니다.</span></>,
+    );
+  if (over.length)
+    lines.push(
+      <>{listWithJosa(over)} 목표를 <span className="font-bold text-rose-400">초과하였습니다.</span></>,
+    );
+  if (under.length)
+    lines.push(
+      <>{listWithJosa(under)} 목표에 <span className="font-bold text-action">미달하였습니다.</span></>,
+    );
   return lines;
 }
 
