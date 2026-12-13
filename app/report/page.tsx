@@ -2,19 +2,28 @@
 
 import { useState } from "react";
 import EmptyState from "@/components/EmptyState";
-import { useAppData, useToday } from "@/lib/store";
-import { buildWeekReport, shiftDate, weekRange } from "@/lib/calc";
+import { useAppData, useCurrentYear, useToday } from "@/lib/store";
+import { buildWeekReport, dailyKcalTarget, goalStatus, macroTargets, shiftDate, targetProtein, weekRange } from "@/lib/calc";
 
 /** 주 단위 리포트. 기준일 직전 7일을 보여주고, 이전 주로 넘겨 볼 수 있다. 추천은 하지 않는다. */
 export default function ReportPage() {
   const { data, loaded } = useAppData();
   const [today] = useToday();
   const [weeksBack, setWeeksBack] = useState(0);
+  const year = useCurrentYear();
 
   if (!loaded) return <p className="text-zinc-500">불러오는 중...</p>;
   if (!today) return null;
 
   const endDate = shiftDate(today, -7 * weeksBack);
+  const latestW = [...data.weights].sort((a, b) => b.date.localeCompare(a.date))[0];
+  const profile = data.profile;
+  // 목표 기준: 주의 마지막 날 기준 목표 칼로리, 최신 체중 기준 단백질·탄·지
+  const kcalGoal =
+    profile && latestW && year ? dailyKcalTarget(profile, latestW.weightKg, year, endDate) : null;
+  const proteinGoal = profile && latestW ? targetProtein(profile, latestW.weightKg) : null;
+  const macros =
+    profile && latestW && kcalGoal !== null ? macroTargets(profile, latestW.weightKg, kcalGoal) : null;
   const report = buildWeekReport(
     {
       meals: data.meals,
@@ -61,8 +70,71 @@ export default function ReportPage() {
           <Stat label="평균 컨디션" value={report.avgCondition === null ? "-" : `${report.avgCondition}점`} />
         </section>
       )}
+
+      {hasAny && (
+        <section className="space-y-4 border border-white/10 p-6">
+          <p className="label">목표 대비 평균</p>
+          {!profile ? (
+            <p className="text-sm text-zinc-500">목표를 설정하면 하루 평균이 목표보다 많았는지, 부족했는지 보여줍니다.</p>
+          ) : report.mealDays === 0 ? (
+            <p className="text-sm text-zinc-500">이 주에 식단 기록이 없어 비교할 수 없습니다.</p>
+          ) : (
+            <>
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {[
+                  { label: "칼로리", avg: report.avgKcal, goal: kcalGoal, unit: "kcal" },
+                  { label: "탄수화물", avg: report.avgCarbs, goal: macros?.carbs ?? null, unit: "g" },
+                  { label: "단백질", avg: report.avgProtein, goal: proteinGoal, unit: "g" },
+                  { label: "지방", avg: report.avgFat, goal: macros?.fat ?? null, unit: "g" },
+                ].map((r) => {
+                  const status = r.avg === null ? null : goalStatus(r.avg, r.goal);
+                  const diff = r.avg !== null && r.goal !== null ? Math.round(r.avg - r.goal) : 0;
+                  return (
+                    <li key={r.label} className="flex items-center justify-between rounded-lg bg-zinc-950 px-4 py-3 text-sm">
+                      <span className="text-zinc-400">{r.label}</span>
+                      <span className="tabular-nums">
+                        {r.avg ?? "-"} / {r.goal === null ? "-" : Math.round(r.goal)} {r.unit}
+                        {status && (
+                          <span className="ml-2 font-mono text-[10px] font-bold uppercase text-action">
+                            {status === "달성" ? "달성" : `${status} ${diff > 0 ? "+" : ""}${diff}${r.unit}`}
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="text-sm text-zinc-300">{summarize(report, kcalGoal, macros, proteinGoal)}</p>
+            </>
+          )}
+        </section>
+      )}
     </div>
   );
+}
+
+/** 목표 대비 달성/초과/부족을 한 줄로 요약. 초과·부족한 항목을 골라 말한다. */
+function summarize(
+  report: { avgKcal: number | null; avgCarbs: number | null; avgProtein: number | null; avgFat: number | null },
+  kcalGoal: number | null,
+  macros: { carbs: number; fat: number } | null,
+  proteinGoal: number | null,
+): string {
+  const rows = [
+    { label: "칼로리", s: goalStatus(report.avgKcal ?? NaN, kcalGoal) },
+    { label: "탄수화물", s: goalStatus(report.avgCarbs ?? NaN, macros?.carbs ?? null) },
+    { label: "단백질", s: goalStatus(report.avgProtein ?? NaN, proteinGoal) },
+    { label: "지방", s: goalStatus(report.avgFat ?? NaN, macros?.fat ?? null) },
+  ].filter((r) => r.s !== null);
+  if (rows.length === 0) return "비교할 목표가 없습니다.";
+  const over = rows.filter((r) => r.s === "초과").map((r) => r.label);
+  const under = rows.filter((r) => r.s === "부족").map((r) => r.label);
+  const ok = rows.filter((r) => r.s === "달성").map((r) => r.label);
+  const sentences: string[] = [];
+  if (over.length) sentences.push(`${over.join(", ")}은(는) 목표를 넘겼습니다.`);
+  if (under.length) sentences.push(`${under.join(", ")}은(는) 부족했습니다.`);
+  if (ok.length) sentences.push(`${ok.join(", ")}은(는) 목표 범위 안이었습니다.`);
+  return sentences.join(" ");
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
