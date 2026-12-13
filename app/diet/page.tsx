@@ -22,6 +22,11 @@ export default function DietPage() {
   const dayMeals = data.meals.filter((m) => m.date === date);
   const sum = (k: keyof Pick<MealEntry, "kcal" | "carbsG" | "proteinG" | "fatG">) =>
     dayMeals.reduce((s, m) => s + m[k], 0);
+  // 식사 번호: 직접 지정한 값이 있으면 그것, 없으면 그날 기록 순서(1부터)
+  const slotOf = (m: MealEntry) => m.slot ?? dayMeals.indexOf(m) + 1;
+  const nextSlot = dayMeals.reduce((mx, m) => Math.max(mx, slotOf(m)), 0) + 1;
+  const setSlot = (id: string, slot: number) =>
+    update((prev) => ({ ...prev, meals: prev.meals.map((m) => (m.id === id ? { ...m, slot } : m)) }));
 
   const latest = [...data.weights].sort((a, b) => b.date.localeCompare(a.date))[0];
   const kcalGoal =
@@ -37,7 +42,7 @@ export default function DietPage() {
       ...prev,
       meals: [
         ...prev.meals,
-        ...items.map((it) => ({
+        ...items.map((it, i) => ({
           id: uid(),
           date,
           name: it.name.trim() || "이름 없음",
@@ -45,6 +50,7 @@ export default function DietPage() {
           carbsG: Math.round(it.carbsG),
           proteinG: Math.round(it.proteinG),
           fatG: Math.round(it.fatG),
+          slot: nextSlot + i,
         })),
       ],
     }));
@@ -68,7 +74,7 @@ export default function DietPage() {
     } else {
       update((prev) => ({
         ...prev,
-        meals: [...prev.meals, { id: uid(), date, name: form.name.trim(), ...n }],
+        meals: [...prev.meals, { id: uid(), date, name: form.name.trim(), ...n, slot: nextSlot }],
       }));
     }
     setForm(EMPTY);
@@ -115,7 +121,7 @@ export default function DietPage() {
       ...prev,
       meals: [
         ...prev.meals,
-        ...set.items.map((it) => ({ id: uid(), date, ...it })),
+        ...set.items.map((it, i) => ({ id: uid(), date, ...it, slot: nextSlot + i })),
       ],
     }));
   };
@@ -216,22 +222,39 @@ export default function DietPage() {
         {dayMeals.length === 0 ? (
           <EmptyState title="식단 기록 없음" hint="위 입력창에 먹은 음식을 적고 분석하세요." />
         ) : (
-          <ul className="divide-y divide-zinc-800">
-            {dayMeals.map((m) => (
-              <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div>
-                  <p className="font-medium">{m.name}</p>
-                  <p className="text-xs text-zinc-500">
-                    {m.kcal} kcal · 단백질 {m.proteinG}g · 탄수화물 {m.carbsG}g · 지방 {m.fatG}g
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <button onClick={() => startEdit(m)} className="btn-ghost">수정</button>
-                  <button onClick={() => remove(m.id)} className="btn-ghost !text-red-400">삭제</button>
-                </div>
-              </li>
+          <div className="space-y-6">
+            {[...new Set(dayMeals.map(slotOf))].sort((a, b) => a - b).map((g) => (
+              <div key={g}>
+                <p className="label mb-2">식사 {g}</p>
+                <ul className="divide-y divide-zinc-800">
+                  {dayMeals.filter((m) => slotOf(m) === g).map((m) => (
+                    <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                      <div>
+                        <p className="font-medium">{m.name}</p>
+                        <p className="text-xs text-zinc-500">
+                          {m.kcal} kcal · 단백질 {m.proteinG}g · 탄수화물 {m.carbsG}g · 지방 {m.fatG}g
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <select
+                          value={slotOf(m)}
+                          onChange={(e) => setSlot(m.id, Number(e.target.value))}
+                          className="input !w-auto !py-1 text-xs"
+                          aria-label="식사 번호 변경"
+                        >
+                          {Array.from({ length: nextSlot }, (_, i) => i + 1).map((n) => (
+                            <option key={n} value={n}>식사 {n}</option>
+                          ))}
+                        </select>
+                        <button onClick={() => startEdit(m)} className="btn-ghost">수정</button>
+                        <button onClick={() => remove(m.id)} className="btn-ghost !text-red-400">삭제</button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         )}
       </section>
     </div>

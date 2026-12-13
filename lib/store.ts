@@ -45,6 +45,8 @@ export interface MealEntry {
   carbsG: number;
   proteinG: number;
   fatG: number;
+  /** 식사 번호(1부터). 같은 번호끼리 한 끼로 묶인다. 없으면 그날 기록 순서로 본다. */
+  slot?: number;
 }
 
 /** 자주 먹는 식단 묶음. 저장 시점의 음식 목록을 복사해 둔다(날짜 없음). */
