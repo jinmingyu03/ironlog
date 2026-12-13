@@ -324,7 +324,8 @@ function MacroRing({
   note?: string;
 }) {
   const rounded = Math.round(eaten);
-  const p = goal ? Math.min(100, Math.round((eaten / goal) * 100)) : 0;
+  // 표시용 퍼센트는 100%를 넘어도 그대로 보여준다. 링은 아래 Ring에서 100%까지만 채운다.
+  const p = goal ? Math.round((eaten / goal) * 100) : 0;
   const status = goalStatus(eaten, goal);
   const diff = goal !== null ? Math.round(eaten - goal) : 0;
   return (
