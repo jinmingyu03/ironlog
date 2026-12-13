@@ -5,6 +5,9 @@
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Consolas, monospace;
   --color-accent: #ededed;
   --color-action: #e8833a;
+  /* 검은 배경에서 부가 글씨가 흐려 보여서 zinc 회색을 한 단계씩 밝힌다(위계는 유지) */
+  --color-zinc-500: #a1a1aa;
+  --color-zinc-600: #71717a;
 }
 
 :root {
