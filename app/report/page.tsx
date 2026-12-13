@@ -65,7 +65,6 @@ export default function ReportPage() {
             label="체중 변화 (주간 평균)"
             value={report.weightChangeKg === null ? "-" : `${report.weightChangeKg > 0 ? "+" : ""}${report.weightChangeKg} kg`}
           />
-          <Stat label="운동 세트" value={`${report.workoutSets}세트`} />
           <Stat label="유산소" value={`${report.cardioMinutes}분`} />
           <Stat label="평균 컨디션" value={report.avgCondition === null ? "-" : `${report.avgCondition}점`} />
         </section>
@@ -131,10 +130,18 @@ function summarize(
   const under = rows.filter((r) => r.s === "부족").map((r) => r.label);
   const ok = rows.filter((r) => r.s === "달성").map((r) => r.label);
   const sentences: string[] = [];
-  if (over.length) sentences.push(`${over.join(", ")}은(는) 목표를 넘겼습니다.`);
-  if (under.length) sentences.push(`${under.join(", ")}은(는) 부족했습니다.`);
-  if (ok.length) sentences.push(`${ok.join(", ")}은(는) 목표 범위 안이었습니다.`);
+  if (over.length) sentences.push(`${listWithJosa(over)} 목표를 넘겼습니다.`);
+  if (under.length) sentences.push(`${listWithJosa(under)} 부족했습니다.`);
+  if (ok.length) sentences.push(`${listWithJosa(ok)} 목표 범위 안이었습니다.`);
   return sentences.join(" ");
+}
+
+/** 마지막 글자 받침 유무에 맞춰 은/는을 붙인다. 목록이면 쉼표로 잇고 마지막 항목에만 붙인다. */
+function listWithJosa(words: string[]): string {
+  const last = words[words.length - 1];
+  const code = last.charCodeAt(last.length - 1);
+  const hasBatchim = (code - 0xac00) % 28 !== 0;
+  return `${words.join(", ")}${hasBatchim ? "은" : "는"}`;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
