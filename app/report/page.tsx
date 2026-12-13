@@ -89,7 +89,7 @@ export default function ReportPage() {
                       <>
                         <span className="text-action">목표 {Math.round(r.goal)} {r.unit}</span>
                         {status && (
-                          <span className={`ml-2 font-bold ${status === "초과" ? "text-rose-400" : ""}`}>
+                          <span className="ml-2 text-sm font-black">
                             {status === "달성" ? "달성" : `${status} ${diff > 0 ? "+" : ""}${diff}${r.unit}`}
                           </span>
                         )}
