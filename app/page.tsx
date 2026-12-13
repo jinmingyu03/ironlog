@@ -6,7 +6,7 @@ import LandingHero from "@/components/LandingHero";
 import DailyCheckin from "@/components/DailyCheckin";
 import CheckMark from "@/components/CheckMark";
 import { useCountUp } from "@/lib/useCountUp";
-import { uid, useAppData, useCurrentYear, useToday, type MealEntry, type WorkoutSet } from "@/lib/store";
+import { uid, useAppData, useCurrentYear, useToday, type CardioEntry, type MealEntry, type WorkoutSet } from "@/lib/store";
 import {
   GOAL_LABEL,
   buildWeekReport,
@@ -230,13 +230,6 @@ export default function Dashboard() {
         )}
       </section>
 
-      <section className="grid gap-px bg-white/10 md:grid-cols-2 xl:grid-cols-4">
-        <MacroRing href="/diet" label="하루 섭취 목표" eaten={kcalEaten} goal={kcalGoal} unit="kcal" />
-        <MacroRing href="/diet" label="Carbs" eaten={carbsEaten} goal={carbsGoal} unit="g" note={payback > 0 ? `유산소 +${payback}g 포함` : undefined} />
-        <MacroRing href="/diet" label="Protein" eaten={proteinEaten} goal={proteinGoal} unit="g" />
-        <MacroRing href="/diet" label="Fat" eaten={fatEaten} goal={fatGoal} unit="g" />
-      </section>
-
       <section className="grid gap-px bg-white/10 md:grid-cols-3">
         <Link href="/weight" className="group bg-black p-6 transition hover:bg-white/[0.03]">
           <p className="label">Weight</p>
@@ -265,7 +258,7 @@ export default function Dashboard() {
         </a>
       </section>
 
-      <MonthWorkoutCalendar sets={sets} meals={meals} today={today} />
+      <MonthWorkoutCalendar sets={sets} cardio={cardio} meals={meals} today={today} />
 
       {reportShown && !reportDone && (
         <MondayReport
@@ -399,6 +392,13 @@ export default function Dashboard() {
           <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.15em] text-zinc-600 group-hover:text-accent">Open →</p>
         </Link>
       </section>
+
+      <section className="grid gap-px bg-white/10 md:grid-cols-2 xl:grid-cols-4">
+        <MacroRing href="/diet" label="하루 섭취 목표" eaten={kcalEaten} goal={kcalGoal} unit="kcal" />
+        <MacroRing href="/diet" label="Carbs" eaten={carbsEaten} goal={carbsGoal} unit="g" note={payback > 0 ? `유산소 +${payback}g 포함` : undefined} />
+        <MacroRing href="/diet" label="Protein" eaten={proteinEaten} goal={proteinGoal} unit="g" />
+        <MacroRing href="/diet" label="Fat" eaten={fatEaten} goal={fatGoal} unit="g" />
+      </section>
     </div>
   );
 }
@@ -474,7 +474,7 @@ function MondayReport({
         <li className="rounded-lg bg-zinc-950 px-4 py-3">
           체중 변화 <span className="tabular-nums">{report.weightChangeKg === null ? "-" : `${report.weightChangeKg > 0 ? "+" : ""}${report.weightChangeKg} kg`}</span>
         </li>
-        <li className="rounded-lg bg-zinc-950 px-4 py-3">운동 {report.workoutSets}세트 · 유산소 {report.cardioMinutes}분</li>
+        <li className="rounded-lg bg-zinc-950 px-4 py-3">운동한 날 <span className="tabular-nums">{report.workoutDays}일</span></li>
         <li className="rounded-lg bg-zinc-950 px-4 py-3">평균 컨디션 {v(report.avgCondition, "점")}</li>
       </ul>
       <Link href="/report" className="font-mono text-[11px] uppercase tracking-[0.1em] text-action hover:underline">
@@ -518,10 +518,12 @@ function Ring({ pct, center }: { pct: number; center: string }) {
 /** 이번 달 운동 달력. 운동 기록이 있는 날은 주황 점, 오늘은 테두리로 표시한다. 날짜를 누르면 그날 기록을 아래에 보여준다. */
 function MonthWorkoutCalendar({
   sets,
+  cardio,
   meals,
   today,
 }: {
   sets: WorkoutSet[];
+  cardio: CardioEntry[];
   meals: MealEntry[];
   today: string;
 }) {
@@ -530,7 +532,7 @@ function MonthWorkoutCalendar({
   const year = Number(today.slice(0, 4));
   const month = Number(today.slice(5, 7));
   const cells = monthGrid(year, month);
-  const { count, days } = monthWorkoutDays(sets, year, month);
+  const { count, days } = monthWorkoutDays(sets, cardio, year, month);
   const names = ["일", "월", "화", "수", "목", "금", "토"];
   const pick = selected ?? today;
   const daySets = sets.filter((s) => s.date === pick);

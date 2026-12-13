@@ -82,15 +82,31 @@ export function monthGrid(year: number, month: number): (MonthCell | null)[] {
   return cells;
 }
 
-/** 이번 달에 운동 기록이 있는 날짜 수와 날짜 집합 */
+/** 운동한 날: 웨이트 세트 또는 유산소 기록이 있는 날짜 집합. [from, to] 범위로 거를 수 있다(양 끝 포함). */
+export function workoutDaySet(
+  sets: { date: string }[],
+  cardio: { date: string }[],
+  from?: string,
+  to?: string,
+): Set<string> {
+  const ok = (d: string) => (from === undefined || d >= from) && (to === undefined || d <= to);
+  const days = new Set<string>();
+  for (const s of sets) if (ok(s.date)) days.add(s.date);
+  for (const c of cardio) if (ok(c.date)) days.add(c.date);
+  return days;
+}
+
+/** 이번 달에 운동한 날짜 수와 집합 */
 export function monthWorkoutDays(
   sets: { date: string }[],
+  cardio: { date: string }[],
   year: number,
   month: number,
 ): { count: number; days: Set<string> } {
   const prefix = `${year}-${String(month).padStart(2, "0")}-`;
-  const days = new Set(sets.filter((s) => s.date.startsWith(prefix)).map((s) => s.date));
-  return { count: days.size, days };
+  const days = workoutDaySet(sets, cardio);
+  const inMonth = new Set([...days].filter((d) => d.startsWith(prefix)));
+  return { count: inMonth.size, days: inMonth };
 }
 
 /* ---------- 하루 리뷰 (어제 기록 요약) ---------- */
@@ -157,8 +173,8 @@ export interface WeekReport {
   avgFat: number | null;
   /** 주간 체중 변화 (kg). 양쪽 주에 기록이 부족하면 null */
   weightChangeKg: number | null;
-  workoutSets: number;
-  cardioMinutes: number;
+  /** 운동한 날 수. 웨이트 세트나 유산소 기록이 하나라도 있는 날 */
+  workoutDays: number;
   /** 체크인 기록 평균 컨디션 점수 (없으면 null) */
   avgCondition: number | null;
 }
@@ -218,8 +234,7 @@ export function buildWeekReport(
     avgProtein: avg(sum("proteinG")),
     avgFat: avg(sum("fatG")),
     weightChangeKg,
-    workoutSets: sets.length,
-    cardioMinutes: cardio.reduce((s, c) => s + c.minutes, 0),
+    workoutDays: workoutDaySet(input.sets, input.cardio, from, to).size,
     avgCondition,
   };
 }

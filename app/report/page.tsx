@@ -36,7 +36,7 @@ export default function ReportPage() {
   );
   const { from, to } = weekRange(endDate);
   const hasAny =
-    report.mealDays > 0 || report.workoutSets > 0 || report.cardioMinutes > 0 || report.weightChangeKg !== null || report.avgCondition !== null;
+    report.mealDays > 0 || report.workoutDays > 0 || report.weightChangeKg !== null || report.avgCondition !== null;
 
   return (
     <div className="space-y-8">
@@ -65,7 +65,7 @@ export default function ReportPage() {
             label="체중 변화 (주간 평균)"
             value={report.weightChangeKg === null ? "-" : `${report.weightChangeKg > 0 ? "+" : ""}${report.weightChangeKg} kg`}
           />
-          <Stat label="유산소" value={`${report.cardioMinutes}분`} />
+          <Stat label="운동한 날" value={`${report.workoutDays}일`} />
           <Stat label="평균 컨디션" value={report.avgCondition === null ? "-" : `${report.avgCondition}점`} />
         </section>
       )}
