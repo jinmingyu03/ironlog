@@ -83,11 +83,23 @@ export default function ReportPage() {
                   label={`하루 평균 ${r.label}`}
                   value={r.avg === null ? "-" : `${r.avg} ${r.unit}`}
                   note={
-                    r.goal === null
-                      ? "목표 미설정"
-                      : `목표 ${Math.round(r.goal)} ${r.unit}${status ? ` · ${status === "달성" ? "달성" : `${status} ${diff > 0 ? "+" : ""}${diff}${r.unit}`}` : ""}`
+                    r.goal === null ? (
+                      <span className="text-zinc-500">목표 미설정</span>
+                    ) : (
+                      <>
+                        <span className="text-action">목표 {Math.round(r.goal)} {r.unit}</span>
+                        {status && (
+                          <span
+                            className={`ml-2 font-bold ${
+                              status === "달성" ? "text-accent" : status === "초과" ? "text-rose-400" : "text-action"
+                            }`}
+                          >
+                            {status === "달성" ? "달성" : `${status} ${diff > 0 ? "+" : ""}${diff}${r.unit}`}
+                          </span>
+                        )}
+                      </>
+                    )
                   }
-                  highlight={status !== null && status !== "달성"}
                 />
               );
             })}
@@ -160,22 +172,12 @@ function listWithJosa(words: string[]): string {
   return `${words.join(", ")}${hasBatchim ? "은" : "는"}`;
 }
 
-function Stat({
-  label,
-  value,
-  note,
-  highlight,
-}: {
-  label: string;
-  value: string;
-  note?: string;
-  highlight?: boolean;
-}) {
+function Stat({ label, value, note }: { label: string; value: string; note?: React.ReactNode }) {
   return (
     <div className="bg-black p-6">
       <p className="label">{label}</p>
       <p className="mt-2 font-mono text-2xl font-black tabular-nums">{value}</p>
-      {note && <p className={`mt-2 font-mono text-[11px] ${highlight ? "text-action" : "text-zinc-500"}`}>{note}</p>}
+      {note && <p className="mt-2 font-mono text-[11px]">{note}</p>}
     </div>
   );
 }
