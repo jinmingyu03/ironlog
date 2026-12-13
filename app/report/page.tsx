@@ -91,7 +91,7 @@ export default function ReportPage() {
                         {status && (
                           <span
                             className={`ml-2 font-bold ${
-                              status === "달성" ? "text-accent" : status === "초과" ? "text-rose-400" : "text-action"
+                              status === "달성" ? "text-emerald-400" : status === "초과" ? "text-rose-400" : "text-action"
                             }`}
                           >
                             {status === "달성" ? "달성" : `${status} ${diff > 0 ? "+" : ""}${diff}${r.unit}`}
@@ -151,7 +151,7 @@ function feedbackLines(
   const lines: React.ReactNode[] = [];
   if (ok.length)
     lines.push(
-      <>{listWithJosa(ok)} 목표를 <span className="font-bold text-accent">달성하였습니다.</span></>,
+      <>{listWithJosa(ok)} 목표를 <span className="font-bold text-emerald-400">달성하였습니다.</span></>,
     );
   if (over.length)
     lines.push(
