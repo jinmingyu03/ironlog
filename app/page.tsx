@@ -9,9 +9,11 @@ import { useCountUp } from "@/lib/useCountUp";
 import { uid, useAppData, useCurrentYear, useToday } from "@/lib/store";
 import {
   GOAL_LABEL,
+  buildWeekReport,
   carbPaybackG,
   dayReviewItems,
   shiftDate,
+  weekdayOf,
   conditionScore,
   dailyKcalTarget,
   goalStatus,
@@ -28,6 +30,24 @@ export default function Dashboard() {
   const year = useCurrentYear();
   const [newSupp, setNewSupp] = useState("");
   const [weightDraft, setWeightDraft] = useState("");
+  // 어제 리뷰 닫힘 여부 (localStorage에서 마운트 후 읽는다)
+  const [reviewDone, setReviewDone] = useState(false);
+  // 월요일 주간 리포트 닫힘 여부
+  const [reportDone, setReportDone] = useState(false);
+  const [reportShown, setReportShown] = useState(false);
+  const reviewStorageKey = today ? `ironlog-review-${today}` : "";
+  useEffect(() => {
+    if (!reviewStorageKey) return;
+    setReviewDone(localStorage.getItem(reviewStorageKey) === "done");
+  }, [reviewStorageKey]);
+  useEffect(() => {
+    if (!today) return;
+    // 월요일에만, 그 주(월요일 날짜) 기준으로 한 번 띄운다
+    const isMonday = weekdayOf(today) === 1;
+    const key = `ironlog-weekreport-${today}`;
+    setReportShown(isMonday && localStorage.getItem(key) !== "done");
+    setReportDone(localStorage.getItem(key) === "done");
+  }, [today]);
 
   const { profile, weights, meals, sets, sleep, cardio, supplements, supplementLog } = data;
   const takenToday = supplementLog[today] ?? [];
@@ -133,11 +153,6 @@ export default function Dashboard() {
   const yesterday = today ? shiftDate(today, -1) : "";
   const yesterdayMeals = yesterday ? meals.filter((m) => m.date === yesterday) : [];
   const reviewKey = today ? `ironlog-review-${today}` : "";
-  const [reviewDone, setReviewDone] = useState(false);
-  useEffect(() => {
-    if (!reviewKey) return;
-    setReviewDone(localStorage.getItem(reviewKey) === "done");
-  }, [reviewKey]);
   const reviewHidden = reviewDone;
   const yesterdayReview =
     profile && latest && yesterdayMeals.length > 0 && !reviewHidden
@@ -235,6 +250,16 @@ export default function Dashboard() {
       </section>
 
       <WeekSummary sets={sets} cardio={cardio} meals={meals} today={today} />
+
+      {reportShown && !reportDone && (
+        <MondayReport
+          report={buildWeekReport({ meals, weights, sets, cardio, sleep }, shiftDate(today, -1))}
+          onClose={() => {
+            localStorage.setItem(`ironlog-weekreport-${today}`, "done");
+            setReportDone(true);
+          }}
+        />
+      )}
 
       {yesterdayReview && (
         <section className="space-y-3 border border-white/10 p-6">
@@ -412,6 +437,40 @@ function MacroRing({
         )}
       </div>
     </Link>
+  );
+}
+
+/** 월요일 첫 진입 때 지난 7일 요약을 한 번 보여준다. 닫으면 그 주는 다시 뜨지 않는다. */
+function MondayReport({
+  report,
+  onClose,
+}: {
+  report: ReturnType<typeof buildWeekReport>;
+  onClose: () => void;
+}) {
+  const v = (n: number | null, unit: string) => (n === null ? "-" : `${n} ${unit}`);
+  return (
+    <section className="space-y-3 border border-action/40 bg-action/5 p-6">
+      <div className="flex items-center justify-between">
+        <p className="label">지난 주 리포트 · {report.from} ~ {report.to}</p>
+        <button onClick={onClose} className="font-mono text-[11px] uppercase tracking-[0.1em] text-zinc-500 hover:text-action">닫기</button>
+      </div>
+      <ul className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+        <li className="rounded-lg bg-zinc-950 px-4 py-3">식단 기록 {report.mealDays}일</li>
+        <li className="rounded-lg bg-zinc-950 px-4 py-3">하루 평균 칼로리 <span className="tabular-nums">{v(report.avgKcal, "kcal")}</span></li>
+        <li className="rounded-lg bg-zinc-950 px-4 py-3">하루 평균 탄수 <span className="tabular-nums">{v(report.avgCarbs, "g")}</span></li>
+        <li className="rounded-lg bg-zinc-950 px-4 py-3">하루 평균 단백질 <span className="tabular-nums">{v(report.avgProtein, "g")}</span></li>
+        <li className="rounded-lg bg-zinc-950 px-4 py-3">하루 평균 지방 <span className="tabular-nums">{v(report.avgFat, "g")}</span></li>
+        <li className="rounded-lg bg-zinc-950 px-4 py-3">
+          체중 변화 <span className="tabular-nums">{report.weightChangeKg === null ? "-" : `${report.weightChangeKg > 0 ? "+" : ""}${report.weightChangeKg} kg`}</span>
+        </li>
+        <li className="rounded-lg bg-zinc-950 px-4 py-3">운동 {report.workoutSets}세트 · 유산소 {report.cardioMinutes}분</li>
+        <li className="rounded-lg bg-zinc-950 px-4 py-3">평균 컨디션 {v(report.avgCondition, "점")}</li>
+      </ul>
+      <Link href="/report" className="font-mono text-[11px] uppercase tracking-[0.1em] text-action hover:underline">
+        REPORT에서 주별로 보기 →
+      </Link>
+    </section>
   );
 }
 
