@@ -10,6 +10,7 @@ import {
   useAppData,
   type AppData,
 } from "@/lib/store";
+import { buildCsvFiles, buildZip } from "@/lib/csv";
 
 export default function BackupPage() {
   const { data, loaded, update } = useAppData();
@@ -37,6 +38,16 @@ export default function BackupPage() {
     URL.revokeObjectURL(url);
     markBackupNow();
     setLastBackupAt(Date.now());
+  };
+
+  const exportCsv = () => {
+    const blob = buildZip(buildCsvFiles(data));
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ironlog-csv-${new Date().toISOString().slice(0, 10)}.zip`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const importJson = async (file: File) => {
@@ -92,8 +103,16 @@ export default function BackupPage() {
       <section className="grid gap-4 md:grid-cols-2">
         <div className="card">
           <h2 className="section-title">내보내기</h2>
-          <p className="mb-4 text-sm text-zinc-400">모든 기록을 JSON 파일로 저장합니다.</p>
+          <p className="mb-4 text-sm text-zinc-400">모든 기록을 JSON 파일로 저장합니다. 복원할 때 쓰는 백업입니다.</p>
           <button onClick={exportJson} className="btn-primary">JSON 내려받기</button>
+        </div>
+
+        <div className="card">
+          <h2 className="section-title">CSV 내보내기</h2>
+          <p className="mb-4 text-sm text-zinc-400">
+            엑셀에서 열어 보기 위한 파일입니다. 식단, 체중, 운동 세트, 컨디션, 유산소 CSV 다섯 개를 ZIP 하나로 받습니다.
+          </p>
+          <button onClick={exportCsv} className="btn-ghost">CSV ZIP 내려받기</button>
         </div>
 
         <div className="card">
