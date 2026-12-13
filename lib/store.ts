@@ -47,6 +47,13 @@ export interface MealEntry {
   fatG: number;
 }
 
+/** 자주 먹는 식단 묶음. 저장 시점의 음식 목록을 복사해 둔다(날짜 없음). */
+export interface MealSet {
+  id: string;
+  name: string;
+  items: Omit<MealEntry, "id" | "date">[];
+}
+
 export interface WorkoutSet {
   id: string;
   date: string;
@@ -76,6 +83,7 @@ export interface AppData {
   profile: Profile | null;
   weights: WeightEntry[];
   meals: MealEntry[];
+  mealSets: MealSet[];
   sets: WorkoutSet[];
   sleep: SleepEntry[];
   cardio: CardioEntry[];
@@ -91,6 +99,7 @@ export const EMPTY: AppData = {
   profile: null,
   weights: [],
   meals: [],
+  mealSets: [],
   sets: [],
   sleep: [],
   cardio: [],

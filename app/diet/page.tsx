@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import EmptyState from "@/components/EmptyState";
-import { useAppData, useCurrentYear, useToday, uid, type MealEntry } from "@/lib/store";
+import { useAppData, useCurrentYear, useToday, uid, type MealEntry, type MealSet } from "@/lib/store";
 import { dailyKcalTarget, goalStatus, macroTargets, targetProtein } from "@/lib/calc";
 import AiMealInput, { type ParsedMeal } from "@/components/AiMealInput";
 
@@ -15,6 +15,7 @@ export default function DietPage() {
   const [form, setForm] = useState(EMPTY);
   const [editId, setEditId] = useState<string | null>(null);
   const [err, setErr] = useState("");
+  const [setName, setSetName] = useState("");
 
   if (!loaded) return <p className="text-zinc-500">불러오는 중...</p>;
 
@@ -84,6 +85,45 @@ export default function DietPage() {
     });
   };
 
+  const saveSet = () => {
+    if (dayMeals.length === 0) return setErr("저장할 식단이 없습니다. 먼저 이 날짜에 음식을 추가하세요.");
+    const name = setName.trim();
+    if (!name) return setErr("세트 이름을 입력하세요. 예: 아침 기본");
+    setErr("");
+    update((prev) => ({
+      ...prev,
+      mealSets: [
+        ...prev.mealSets,
+        {
+          id: uid(),
+          name,
+          items: dayMeals.map((m) => ({
+            name: m.name,
+            kcal: m.kcal,
+            carbsG: m.carbsG,
+            proteinG: m.proteinG,
+            fatG: m.fatG,
+          })),
+        },
+      ],
+    }));
+    setSetName("");
+  };
+
+  const loadSet = (set: MealSet) => {
+    update((prev) => ({
+      ...prev,
+      meals: [
+        ...prev.meals,
+        ...set.items.map((it) => ({ id: uid(), date, ...it })),
+      ],
+    }));
+  };
+
+  const deleteSet = (id: string) => {
+    update((prev) => ({ ...prev, mealSets: prev.mealSets.filter((s) => s.id !== id) }));
+  };
+
   const remove = (id: string) => {
     update((prev) => ({ ...prev, meals: prev.meals.filter((m) => m.id !== id) }));
     if (editId === id) {
@@ -134,6 +174,41 @@ export default function DietPage() {
             <button onClick={() => { setEditId(null); setForm(EMPTY); }} className="btn-ghost">취소</button>
           )}
         </div>
+      </section>
+
+      <section className="card space-y-4">
+        <h2 className="font-semibold">자주 먹는 식단 세트</h2>
+        <p className="text-xs text-zinc-500">이 날의 식단을 세트로 저장하고, 다른 날에 한 번에 불러올 수 있습니다.</p>
+        <div className="flex flex-wrap gap-2">
+          <input
+            className="input max-w-xs"
+            value={setName}
+            onChange={(e) => setSetName(e.target.value)}
+            placeholder="세트 이름 (예: 아침 기본)"
+            aria-label="세트 이름"
+          />
+          <button onClick={saveSet} className="btn-primary">이 날 식단 저장</button>
+        </div>
+        {data.mealSets.length === 0 ? (
+          <p className="text-sm text-zinc-600">저장된 세트가 없습니다.</p>
+        ) : (
+          <ul className="divide-y divide-zinc-800">
+            {data.mealSets.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div>
+                  <p className="font-medium">{s.name}</p>
+                  <p className="text-xs text-zinc-500">
+                    {s.items.length}개 · {Math.round(s.items.reduce((a, b) => a + b.kcal, 0))} kcal
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={() => loadSet(s)} className="btn-ghost">{date}에 추가</button>
+                  <button onClick={() => deleteSet(s.id)} className="btn-ghost !text-red-400">삭제</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="card">
