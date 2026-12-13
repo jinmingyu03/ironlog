@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import LandingHero from "@/components/LandingHero";
 import DailyCheckin from "@/components/DailyCheckin";
 import CheckMark from "@/components/CheckMark";
@@ -10,6 +10,8 @@ import { uid, useAppData, useCurrentYear, useToday } from "@/lib/store";
 import {
   GOAL_LABEL,
   carbPaybackG,
+  dayReviewItems,
+  shiftDate,
   conditionScore,
   dailyKcalTarget,
   goalStatus,
@@ -127,6 +129,38 @@ export default function Dashboard() {
   // 주간 피드백: 체중 기록이 충분할 때만 추천. 적용은 버튼으로만 반영한다
   const feedbackRaw = profile && today ? weeklyFeedback(profile, weights, today) : null;
 
+  // 어제 리뷰: 어제 식단 기록이 있을 때만 보여준다. 닫으면 그날은 다시 뜨지 않는다.
+  const yesterday = today ? shiftDate(today, -1) : "";
+  const yesterdayMeals = yesterday ? meals.filter((m) => m.date === yesterday) : [];
+  const reviewKey = today ? `ironlog-review-${today}` : "";
+  const [reviewDone, setReviewDone] = useState(false);
+  useEffect(() => {
+    if (!reviewKey) return;
+    setReviewDone(localStorage.getItem(reviewKey) === "done");
+  }, [reviewKey]);
+  const reviewHidden = reviewDone;
+  const yesterdayReview =
+    profile && latest && yesterdayMeals.length > 0 && !reviewHidden
+      ? dayReviewItems(
+          profile,
+          latest.weightKg,
+          yesterday,
+          {
+            kcal: yesterdayMeals.reduce((s, m) => s + m.kcal, 0),
+            carbs: yesterdayMeals.reduce((s, m) => s + m.carbsG, 0),
+            protein: yesterdayMeals.reduce((s, m) => s + m.proteinG, 0),
+            fat: yesterdayMeals.reduce((s, m) => s + m.fatG, 0),
+          },
+          carbPaybackG(
+            cardio.filter((c) => c.date === yesterday).reduce((s, c) => s + c.kcal, 0),
+          ),
+        )
+      : null;
+  const closeReview = () => {
+    if (reviewKey) localStorage.setItem(reviewKey, "done");
+    setReviewDone(true);
+  };
+
   // 오늘 체중 입력: 오늘 기록이 있으면 그 값을 고쳐 쓰고, 없으면 새로 만든다
   const todayWeight = weights.find((w) => w.date === today);
   const saveWeight = () => {
@@ -201,6 +235,33 @@ export default function Dashboard() {
       </section>
 
       <WeekSummary sets={sets} cardio={cardio} meals={meals} today={today} />
+
+      {yesterdayReview && (
+        <section className="space-y-3 border border-white/10 p-6">
+          <div className="flex items-center justify-between">
+            <p className="label">어제 리뷰 · {yesterday}</p>
+            <button onClick={closeReview} className="font-mono text-[11px] uppercase tracking-[0.1em] text-zinc-500 hover:text-action">닫기</button>
+          </div>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {yesterdayReview.map((r) => {
+              const diffPct = Math.round((r.eaten / r.goal - 1) * 100);
+              return (
+                <li key={r.key} className="flex items-center justify-between rounded-lg bg-zinc-950 px-4 py-3 text-sm">
+                  <span className="text-zinc-400">{r.label}</span>
+                  <span className="tabular-nums">
+                    {Math.round(r.eaten)} / {Math.round(r.goal)} {r.unit}
+                    {r.status && (
+                      <span className="ml-2 font-mono text-[10px] font-bold uppercase text-action">
+                        {r.status === "달성" ? "달성" : `${r.status} ${diffPct > 0 ? "+" : ""}${diffPct}%`}
+                      </span>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {feedback && (
         <section className="space-y-3 border border-white/10 p-6">

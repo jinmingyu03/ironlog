@@ -59,6 +59,55 @@ export function targetKcal(p: Profile, weightKg: number, year: number): number {
   return Math.round(tdee + delta) + (p.kcalAdjust ?? 0);
 }
 
+/* ---------- 하루 리뷰 (어제 기록 요약) ---------- */
+
+/** "YYYY-MM-DD"에서 days일 뒤(음수면 앞) 날짜를 구한다. 시간대 영향을 피하려고 UTC로 계산한다. */
+export function shiftDate(dateStr: string, days: number): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  if (!m) return dateStr;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days));
+  return d.toISOString().slice(0, 10);
+}
+
+export interface DayTotals {
+  kcal: number;
+  carbs: number;
+  protein: number;
+  fat: number;
+}
+
+export interface DayReviewItem {
+  key: "kcal" | "carbs" | "protein" | "fat";
+  label: string;
+  unit: string;
+  eaten: number;
+  goal: number;
+  status: GoalStatus | null;
+}
+
+/**
+ * 하루 기록과 그날 목표를 비교한다. 목표는 그 날짜 기준으로 계산하므로 치팅 요일도 반영된다.
+ * 탄수화물 목표에는 그날 유산소 페이백을 더한다. 새로운 추정은 하지 않는다.
+ */
+export function dayReviewItems(
+  p: Profile,
+  weightKg: number,
+  date: string,
+  totals: DayTotals,
+  paybackG: number,
+): DayReviewItem[] {
+  const year = Number(date.slice(0, 4));
+  const kcalGoal = dailyKcalTarget(p, weightKg, year, date);
+  const macros = macroTargets(p, weightKg, kcalGoal);
+  const rows: Omit<DayReviewItem, "status">[] = [
+    { key: "kcal", label: "칼로리", unit: "kcal", eaten: totals.kcal, goal: kcalGoal },
+    { key: "carbs", label: "탄수화물", unit: "g", eaten: totals.carbs, goal: macros.carbs + paybackG },
+    { key: "protein", label: "단백질", unit: "g", eaten: totals.protein, goal: macros.protein },
+    { key: "fat", label: "지방", unit: "g", eaten: totals.fat, goal: macros.fat },
+  ];
+  return rows.map((r) => ({ ...r, status: goalStatus(r.eaten, r.goal) }));
+}
+
 /* ---------- 주간 피드백 ---------- */
 
 /** 주간 피드백 최소 데이터: 최근 7일과 그 전 7일 각각 체중 기록이 있어야 한다 */
