@@ -19,15 +19,18 @@ import {
 const LIFTS: LiftKey[] = ["squat", "bench", "deadlift", "ohp"];
 
 /** 5x5 종목별 작업 중량 추이. 날짜별로 그 날 기록한 최대 중량을 한 점으로 그린다. */
-/** 같은 종목끼리 묶어 입력 순서를 유지한다. 종목 등장 순서도 유지. */
+/**
+ * 입력 순서대로 연속된 같은 종목을 한 묶음으로 만든다.
+ * 중간에 다른 종목이 끼었다가 같은 종목을 다시 하면 새 묶음으로 나뉜다.
+ */
 function groupByExercise<T extends { exercise: string }>(sets: T[]): { exercise: string; sets: T[] }[] {
-  const map = new Map<string, T[]>();
+  const groups: { exercise: string; sets: T[] }[] = [];
   for (const s of sets) {
-    const list = map.get(s.exercise);
-    if (list) list.push(s);
-    else map.set(s.exercise, [s]);
+    const last = groups[groups.length - 1];
+    if (last && last.exercise === s.exercise) last.sets.push(s);
+    else groups.push({ exercise: s.exercise, sets: [s] });
   }
-  return [...map.entries()].map(([exercise, list]) => ({ exercise, sets: list }));
+  return groups;
 }
 
 function WorkingTrend({ sets }: { sets: { date: string; exercise: string; weightKg: number; reps: number }[] }) {
