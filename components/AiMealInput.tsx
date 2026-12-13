@@ -67,6 +67,9 @@ export default function AiMealInput({ onSave }: { onSave: (items: ParsedMeal[]) 
         <p className="text-xs text-zinc-500">
           여러 음식을 줄줄이 적으면 항목을 나누고 영양을 계산합니다. 결과는 저장 전에 수정할 수 있습니다.
         </p>
+        <p className="mt-2 text-xs text-amber-300/80">
+          인터넷 검색 기반의 추정치라 실제 영양성분과 차이가 있을 수 있습니다. 정확한 기록이 필요하면 직접 입력하세요.
+        </p>
       </div>
 
       <div className="space-y-3">
