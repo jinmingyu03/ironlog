@@ -137,7 +137,7 @@ function feedbackLines(
   const over = rows.filter((r) => r.s === "초과").map((r) => r.label);
   const under = rows.filter((r) => r.s === "부족").map((r) => r.label);
   const lines: string[] = [];
-  if (ok.length) lines.push(`잘한 것: ${listWithJosa(ok)} 목표 범위 안이었습니다.`);
+  if (ok.length) lines.push(`${listWithJosa(ok)} 목표 범위 안이었습니다.`);
   if (over.length) lines.push(`${listWithJosa(over)} 목표를 넘겼습니다.`);
   if (under.length) lines.push(`${listWithJosa(under)} 부족했습니다.`);
   return lines;
