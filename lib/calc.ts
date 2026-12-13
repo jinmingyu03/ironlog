@@ -493,30 +493,9 @@ export const LIFT_LABEL: Record<LiftKey, string> = {
   ohp: "오버헤드 프레스",
 };
 
-export interface PlannedSet {
-  exercise: string;
-  weightKg: number;
-  reps: number;
-  note?: string;
-}
-
 /** 2.5kg 단위로 반올림 */
 export function roundPlate(kg: number): number {
   return Math.round(kg / 2.5) * 2.5;
-}
-
-/** StrongLifts 5x5: 종목당 5세트 x 5회, 작업 중량 기준 */
-export function sl5x5Plan(workingWeights: Partial<Record<LiftKey, number>>): PlannedSet[] {
-  const lifts: LiftKey[] = ["squat", "bench", "deadlift", "ohp"];
-  const out: PlannedSet[] = [];
-  for (const k of lifts) {
-    const w = workingWeights[k];
-    if (!w) continue;
-    for (let i = 0; i < 5; i++) {
-      out.push({ exercise: LIFT_LABEL[k], weightKg: roundPlate(w), reps: 5, note: `${i + 1}/5 세트` });
-    }
-  }
-  return out;
 }
 
 /** 5x5 종목별 증량 폭 (kg) */
