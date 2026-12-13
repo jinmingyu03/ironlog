@@ -79,11 +79,8 @@ export interface AppData {
   sets: WorkoutSet[];
   sleep: SleepEntry[];
   cardio: CardioEntry[];
-  maxes: Partial<Record<LiftKey, number>>; // 1RM 입력값(kg) - 5/3/1 기준
   workingWeights: Partial<Record<LiftKey, number>>; // 5x5 시작 작업 중량(kg) - 실제로 드는 무게
   failReps: Partial<Record<LiftKey, number>>; // 5x5 실패 세트의 실제 횟수 (0~4)
-  programName: "sl5x5" | "531";
-  program531Week: 1 | 2 | 3 | 4;
   supplements: string[]; // 등록한 영양제 이름
   supplementLog: Record<string, string[]>; // 날짜(YYYY-MM-DD)별 복용한 영양제 이름
 }
@@ -95,11 +92,8 @@ export const EMPTY: AppData = {
   sets: [],
   sleep: [],
   cardio: [],
-  maxes: {},
   workingWeights: {},
   failReps: {},
-  programName: "sl5x5",
-  program531Week: 1,
   supplements: [],
   supplementLog: {},
 };
@@ -176,7 +170,13 @@ export function uid(): string {
  * 구버전 프로필(age만 있음)은 출생년도로 변환해 기존 기록을 보존한다.
  */
 export function normalizeData(input: Partial<AppData> & Record<string, unknown>): AppData {
-  const merged: AppData = { ...EMPTY, ...(input as Partial<AppData>) };
+  // 현재 스키마에 없는 키(예: 5/3/1 시절 maxes, programName)는 버린다
+  const known = Object.keys(EMPTY) as (keyof AppData)[];
+  const picked: Partial<AppData> = {};
+  for (const k of known) {
+    if (k in input) (picked as Record<string, unknown>)[k] = input[k];
+  }
+  const merged: AppData = { ...EMPTY, ...picked };
   const p = merged.profile as (Profile & { age?: number }) | null;
   if (p && typeof p === "object") {
     const { age, ...rest } = p;
