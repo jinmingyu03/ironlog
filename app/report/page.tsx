@@ -87,13 +87,9 @@ export default function ReportPage() {
                       <span className="text-zinc-500">목표 미설정</span>
                     ) : (
                       <>
-                        <span className="text-action">목표 {Math.round(r.goal)} {r.unit}</span>
+                        목표 {Math.round(r.goal)} {r.unit}
                         {status && (
-                          <span
-                            className={`ml-2 font-bold ${
-                              status === "달성" ? "text-emerald-400" : status === "초과" ? "text-rose-400" : "text-action"
-                            }`}
-                          >
+                          <span className="ml-2 font-bold">
                             {status === "달성" ? "달성" : `${status} ${diff > 0 ? "+" : ""}${diff}${r.unit}`}
                           </span>
                         )}
@@ -151,15 +147,15 @@ function feedbackLines(
   const lines: React.ReactNode[] = [];
   if (ok.length)
     lines.push(
-      <>{listWithJosa(ok)} 목표를 <span className="font-bold text-emerald-400">달성하였습니다.</span></>,
+      <>{listWithJosa(ok)} 목표를 달성하였습니다.</>,
     );
   if (over.length)
     lines.push(
-      <>{listWithJosa(over)} 목표를 <span className="font-bold text-rose-400">초과하였습니다.</span></>,
+      <>{listWithJosa(over)} 목표를 초과하였습니다.</>,
     );
   if (under.length)
     lines.push(
-      <>{listWithJosa(under)} 목표에 <span className="font-bold text-action">미달하였습니다.</span></>,
+      <>{listWithJosa(under)} 목표에 미달하였습니다.</>,
     );
   return lines;
 }
