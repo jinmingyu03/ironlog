@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import LandingHero from "@/components/LandingHero";
 import DailyCheckin from "@/components/DailyCheckin";
+import CheckMark from "@/components/CheckMark";
 import { useCountUp } from "@/lib/useCountUp";
 import { useAppData, useCurrentYear, useToday } from "@/lib/store";
 import {
@@ -216,9 +217,9 @@ export default function Dashboard() {
                 <li key={name} className="flex items-center justify-between gap-2">
                   <button
                     onClick={() => toggleSupp(name)}
-                    className={`flex flex-1 items-center gap-3 rounded-lg border px-4 py-3 text-left text-sm transition ${done ? "border-accent bg-accent/10 text-accent" : "border-white/15 text-zinc-300 hover:bg-white/[0.03]"}`}
+                    className={`flex flex-1 items-center gap-3 rounded-lg border px-4 py-3 text-left text-sm transition ${done ? "border-action/60 bg-action/10 text-action" : "border-white/15 text-zinc-300 hover:bg-white/[0.03]"}`}
                   >
-                    <span className="font-mono">{done ? "[x]" : "[ ]"}</span>
+                    <CheckMark on={done} />
                     <span>{name}</span>
                   </button>
                   <button onClick={() => removeSupp(name)} className="font-mono text-[11px] text-zinc-600 hover:text-rose-400" aria-label={`${name} 삭제`}>

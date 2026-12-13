@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { conditionScore, trafficLight } from "@/lib/calc";
 import type { AppData, SleepEntry } from "@/lib/store";
+import CheckMark from "@/components/CheckMark";
 
 /**
  * 하루 첫 진입 때 한 번 띄우는 체크인 창.
@@ -115,9 +116,9 @@ export default function DailyCheckin({
                   <li key={name}>
                     <button
                       onClick={() => toggle(name)}
-                      className={`flex w-full items-center gap-3 rounded-lg border px-4 py-2.5 text-left text-sm transition ${on ? "border-accent bg-accent/10 text-accent" : "border-white/15 text-zinc-300"}`}
+                      className={`flex w-full items-center gap-3 rounded-lg border px-4 py-2.5 text-left text-sm transition ${on ? "border-action/60 bg-action/10 text-action" : "border-white/15 text-zinc-300"}`}
                     >
-                      <span className="font-mono">{on ? "[x]" : "[ ]"}</span>
+                      <CheckMark on={on} />
                       {name}
                     </button>
                   </li>
