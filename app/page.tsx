@@ -53,6 +53,7 @@ export default function Dashboard() {
 
   const { profile, weights, meals, sets, sleep, cardio, supplements, supplementLog } = data;
   const takenToday = supplementLog[today] ?? [];
+  const takenCount = takenToday.filter((n) => supplements.includes(n)).length;
 
   // 훅은 조기 return 전에 모두 호출해야 한다
   const latest = useMemo(() => [...weights].sort((a, b) => b.date.localeCompare(a.date))[0], [weights]);
@@ -234,6 +235,9 @@ export default function Dashboard() {
         <MacroRing href="/diet" label="Carbs" eaten={carbsEaten} goal={carbsGoal} unit="g" note={payback > 0 ? `유산소 +${payback}g 포함` : undefined} />
         <MacroRing href="/diet" label="Protein" eaten={proteinEaten} goal={proteinGoal} unit="g" />
         <MacroRing href="/diet" label="Fat" eaten={fatEaten} goal={fatGoal} unit="g" />
+      </section>
+
+      <section className="grid gap-px bg-white/10 md:grid-cols-3">
         <Link href="/weight" className="group bg-black p-6 transition hover:bg-white/[0.03]">
           <p className="label">Weight</p>
           <p className="stat-value">{latest ? latest.weightKg : "—"}<span className="ml-1 text-base text-zinc-600">kg</span></p>
@@ -249,6 +253,16 @@ export default function Dashboard() {
             {light ? `${light.emoji} ${light.adjustPct === 0 ? "목표 중량 유지" : `목표 중량 ${light.adjustPct}%`}` : "체크인 전"}
           </p>
         </Link>
+        <a href="#supplements" className="group bg-black p-6 transition hover:bg-white/[0.03]">
+          <p className="label">Supplements</p>
+          <p className="stat-value">
+            {supplements.length === 0 ? "—" : takenCount}
+            {supplements.length > 0 && <span className="ml-1 text-base text-zinc-600">/{supplements.length}</span>}
+          </p>
+          <p className="mt-3 font-mono text-[11px] text-zinc-500">
+            {supplements.length === 0 ? "아래에서 영양제를 추가하세요" : "오늘 복용"}
+          </p>
+        </a>
       </section>
 
       <MonthWorkoutCalendar sets={sets} today={today} />
@@ -306,7 +320,7 @@ export default function Dashboard() {
         </section>
       )}
 
-      <section className="space-y-4 border border-white/10 p-6">
+      <section id="supplements" className="space-y-4 border border-white/10 p-6">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-4">
           <div className="space-y-2">
             <p className="label">오늘 체중</p>
