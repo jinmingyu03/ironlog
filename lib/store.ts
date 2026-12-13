@@ -201,6 +201,41 @@ export function normalizeData(input: Partial<AppData> & Record<string, unknown>)
   return merged;
 }
 
+/* ---------- 저장 실패 알림 ---------- */
+
+type SaveListener = (failed: boolean) => void;
+const saveListeners = new Set<SaveListener>();
+let saveFailed = false;
+
+function publishSave(failed: boolean) {
+  saveFailed = failed;
+  saveListeners.forEach((fn) => fn(failed));
+}
+
+/** 저장 실패 상태를 구독한다. 화면 상단 경고 배너가 쓴다. */
+export function useSaveFailed(): boolean {
+  const [failed, setFailed] = useState(saveFailed);
+  useEffect(() => {
+    saveListeners.add(setFailed);
+    return () => {
+      saveListeners.delete(setFailed);
+    };
+  }, []);
+  return failed;
+}
+
+/** localStorage에 저장한다. 성공이면 true. 용량 초과 등으로 실패하면 false. */
+function saveData(data: AppData): boolean {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+    if (saveFailed) publishSave(false);
+    return true;
+  } catch {
+    publishSave(true);
+    return false;
+  }
+}
+
 export function useAppData() {
   const [data, setData] = useState<AppData>(EMPTY);
   const [loaded, setLoaded] = useState(false);
@@ -221,11 +256,7 @@ export function useAppData() {
   useEffect(() => {
     if (!dirty.current) return;
     dirty.current = false;
-    try {
-      localStorage.setItem(KEY, JSON.stringify(data));
-    } catch {
-      // 용량 초과 등 저장 실패는 무시 (다음 변경 때 다시 시도)
-    }
+    saveData(data);
   }, [data]);
 
   const update = useCallback((fn: (prev: AppData) => AppData) => {

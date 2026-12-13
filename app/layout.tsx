@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import NavLinks from "@/components/NavLinks";
 import PageEnter from "@/components/PageEnter";
+import SaveErrorBanner from "@/components/SaveErrorBanner";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
@@ -44,6 +45,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <NavLinks items={NAV} />
           </nav>
         </header>
+
+        <SaveErrorBanner />
 
         <main className="mx-auto max-w-6xl px-6 py-14">
           <PageEnter>{children}</PageEnter>
