@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { conditionScore, trafficLight } from "@/lib/calc";
 import type { AppData, SleepEntry } from "@/lib/store";
 import CheckMark from "@/components/CheckMark";
@@ -84,9 +85,12 @@ export default function DailyCheckin({
     setNewName("");
   };
 
-  return (
+  // page-enter 래퍼에 남는 transform 때문에 fixed가 화면이 아니라 래퍼 기준이 된다.
+  // body에 직접 붙여 항상 화면 전체를 덮도록 포털로 렌더링한다.
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div role="dialog" aria-modal="true" aria-label="오늘 체크인" className="fade-in w-full max-w-md space-y-6 rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-label="오늘 체크인" className="fade-in max-h-[90vh] w-full max-w-md space-y-6 overflow-y-auto rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-2xl">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-zinc-500">{today} · 오늘 체크인</p>
           <h2 className="mt-2 text-xl font-bold">컨디션과 영양제부터 확인하세요</h2>
@@ -144,7 +148,8 @@ export default function DailyCheckin({
           <button onClick={save} className="btn-primary">저장하고 시작</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
