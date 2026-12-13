@@ -142,7 +142,7 @@ export default function WorkoutPage() {
     const w = Number(weightKg);
     const r = Number(reps);
     if (!exercise.trim()) return setErr("종목을 입력하세요.");
-    if (!w || w <= 0) return setErr("중량을 입력하세요.");
+    if (weightKg.trim() === "" || !Number.isFinite(w) || w < 0) return setErr("중량을 입력하세요. 맨몸 운동은 0을 입력하세요.");
     if (!r || r <= 0) return setErr("반복 횟수를 입력하세요.");
     setErr("");
     addSet(exercise.trim(), w, r);
@@ -160,7 +160,8 @@ export default function WorkoutPage() {
   const saveEdit = (id: string) => {
     const w = Number(editDraft.weightKg);
     const r = Number(editDraft.reps);
-    if (!w || w <= 0 || !r || r <= 0) return;
+    if (editDraft.weightKg.trim() === "" || !Number.isFinite(w) || w < 0) return;
+    if (!r || r <= 0) return;
     update((prev) => ({
       ...prev,
       sets: prev.sets.map((s) => (s.id === id ? { ...s, weightKg: w, reps: r } : s)),
@@ -386,14 +387,14 @@ export default function WorkoutPage() {
                 <label className="label" htmlFor="ex">종목</label>
                 <input id="ex" list="exlist" className="input" value={exercise} onChange={(e) => setExercise(e.target.value)} />
                 <datalist id="exlist">
-                  {[...LIFTS.map((k) => LIFT_LABEL[k]), "체스트프레스", "바벨로우", "랫풀다운", "덤벨프레스", "레그프레스", "사이드 레터럴 레이즈", "바벨 컬", "트라이셉스 푸시다운"].map((n) => (
+                  {[...LIFTS.map((k) => LIFT_LABEL[k]), "체스트프레스", "바벨로우", "랫풀다운", "덤벨프레스", "레그프레스", "사이드 레터럴 레이즈", "바벨 컬", "트라이셉스 푸시다운", "풀업", "친업", "딥스", "푸시업", "레그레이즈", "플랭크"].map((n) => (
                     <option key={n} value={n} />
                   ))}
                 </datalist>
               </div>
               <div>
                 <label className="label" htmlFor="wk">중량 (kg)</label>
-                <input id="wk" type="number" step="0.5" className="input" value={weightKg} onChange={(e) => setWeightKg(e.target.value)} />
+                <input id="wk" type="number" step="0.5" min="0" placeholder="맨몸은 0" className="input" value={weightKg} onChange={(e) => setWeightKg(e.target.value)} />
               </div>
               <div>
                 <label className="label" htmlFor="rp">반복</label>
@@ -427,8 +428,8 @@ export default function WorkoutPage() {
                       <span>
                         <span className="mr-2 text-zinc-500">{i + 1}.</span>
                         <span className="font-medium">{s.exercise}</span>
-                        <span className="ml-3 tabular-nums">{s.weightKg}kg × {s.reps}</span>
-                        <span className="ml-3 text-xs text-zinc-500">e1RM {e1rm(s.weightKg, s.reps)}kg</span>
+                        <span className="ml-3 tabular-nums">{s.weightKg === 0 ? "맨몸" : `${s.weightKg}kg`} × {s.reps}</span>
+                        {s.weightKg > 0 && <span className="ml-3 text-xs text-zinc-500">e1RM {e1rm(s.weightKg, s.reps)}kg</span>}
                       </span>
                       <span className="flex gap-3">
                         <button onClick={() => startEdit(s)} className="text-xs text-zinc-400 hover:underline">수정</button>
