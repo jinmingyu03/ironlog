@@ -230,6 +230,13 @@ export default function Dashboard() {
         )}
       </section>
 
+      <section className="grid gap-px bg-white/10 md:grid-cols-2 xl:grid-cols-4">
+        <MacroRing href="/diet" label="하루 섭취 목표" eaten={kcalEaten} goal={kcalGoal} unit="kcal" />
+        <MacroRing href="/diet" label="Carbs" eaten={carbsEaten} goal={carbsGoal} unit="g" note={payback > 0 ? `유산소 +${payback}g 포함` : undefined} />
+        <MacroRing href="/diet" label="Protein" eaten={proteinEaten} goal={proteinGoal} unit="g" />
+        <MacroRing href="/diet" label="Fat" eaten={fatEaten} goal={fatGoal} unit="g" />
+      </section>
+
       <section className="grid gap-px bg-white/10 md:grid-cols-3">
         <Link href="/weight" className="group bg-black p-6 transition hover:bg-white/[0.03]">
           <p className="label">Weight</p>
@@ -391,13 +398,6 @@ export default function Dashboard() {
           {burned === 0 && <p className="mt-3 text-sm text-zinc-500">오늘 유산소 기록이 없습니다.</p>}
           <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.15em] text-zinc-600 group-hover:text-accent">Open →</p>
         </Link>
-      </section>
-
-      <section className="grid gap-px bg-white/10 md:grid-cols-2 xl:grid-cols-4">
-        <MacroRing href="/diet" label="하루 섭취 목표" eaten={kcalEaten} goal={kcalGoal} unit="kcal" />
-        <MacroRing href="/diet" label="Carbs" eaten={carbsEaten} goal={carbsGoal} unit="g" note={payback > 0 ? `유산소 +${payback}g 포함` : undefined} />
-        <MacroRing href="/diet" label="Protein" eaten={proteinEaten} goal={proteinGoal} unit="g" />
-        <MacroRing href="/diet" label="Fat" eaten={fatEaten} goal={fatGoal} unit="g" />
       </section>
     </div>
   );

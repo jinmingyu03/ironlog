@@ -71,6 +71,9 @@ export default function ReportPage() {
             />
             <Stat label="운동한 날" value={`${report.workoutDays}일`} />
             <Stat label="평균 컨디션" value={report.avgCondition === null ? "-" : `${report.avgCondition}점`} />
+          </section>
+
+          <section className="grid gap-px bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
             {macroRows.map((r) => {
               const status = r.avg === null ? null : goalStatus(r.avg, r.goal);
               const diff = r.avg !== null && r.goal !== null ? Math.round(r.avg - r.goal) : 0;
