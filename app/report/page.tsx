@@ -38,6 +38,13 @@ export default function ReportPage() {
   const hasAny =
     report.mealDays > 0 || report.workoutDays > 0 || report.weightChangeKg !== null || report.avgCondition !== null;
 
+  const macroRows = [
+    { label: "칼로리", avg: report.avgKcal, goal: kcalGoal, unit: "kcal" },
+    { label: "탄수화물", avg: report.avgCarbs, goal: macros?.carbs ?? null, unit: "g" },
+    { label: "단백질", avg: report.avgProtein, goal: proteinGoal, unit: "g" },
+    { label: "지방", avg: report.avgFat, goal: macros?.fat ?? null, unit: "g" },
+  ];
+
   return (
     <div className="space-y-8">
       <section>
@@ -55,85 +62,82 @@ export default function ReportPage() {
       {!hasAny ? (
         <EmptyState title="이 기간의 기록이 없습니다" hint="식단, 체중, 운동, 체크인을 기록하면 여기에 주간 요약이 나옵니다." />
       ) : (
-        <section className="grid gap-px bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat label="식단 기록일" value={`${report.mealDays}일`} />
-          <Stat label="하루 평균 칼로리" value={report.avgKcal === null ? "-" : `${report.avgKcal} kcal`} />
-          <Stat label="하루 평균 탄수화물" value={report.avgCarbs === null ? "-" : `${report.avgCarbs} g`} />
-          <Stat label="하루 평균 단백질" value={report.avgProtein === null ? "-" : `${report.avgProtein} g`} />
-          <Stat label="하루 평균 지방" value={report.avgFat === null ? "-" : `${report.avgFat} g`} />
-          <Stat
-            label="체중 변화 (주간 평균)"
-            value={report.weightChangeKg === null ? "-" : `${report.weightChangeKg > 0 ? "+" : ""}${report.weightChangeKg} kg`}
-          />
-          <Stat label="운동한 날" value={`${report.workoutDays}일`} />
-          <Stat label="평균 컨디션" value={report.avgCondition === null ? "-" : `${report.avgCondition}점`} />
-        </section>
-      )}
+        <>
+          <section className="grid gap-px bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
+            <Stat label="식단 기록일" value={`${report.mealDays}일`} />
+            <Stat
+              label="체중 변화 (주간 평균)"
+              value={report.weightChangeKg === null ? "-" : `${report.weightChangeKg > 0 ? "+" : ""}${report.weightChangeKg} kg`}
+            />
+            <Stat label="운동한 날" value={`${report.workoutDays}일`} />
+            <Stat label="평균 컨디션" value={report.avgCondition === null ? "-" : `${report.avgCondition}점`} />
+            {macroRows.map((r) => {
+              const status = r.avg === null ? null : goalStatus(r.avg, r.goal);
+              const diff = r.avg !== null && r.goal !== null ? Math.round(r.avg - r.goal) : 0;
+              return (
+                <Stat
+                  key={r.label}
+                  label={`하루 평균 ${r.label}`}
+                  value={r.avg === null ? "-" : `${r.avg} ${r.unit}`}
+                  note={
+                    r.goal === null
+                      ? "목표 미설정"
+                      : `목표 ${Math.round(r.goal)} ${r.unit}${status ? ` · ${status === "달성" ? "달성" : `${status} ${diff > 0 ? "+" : ""}${diff}${r.unit}`}` : ""}`
+                  }
+                  highlight={status !== null && status !== "달성"}
+                />
+              );
+            })}
+          </section>
 
-      {hasAny && (
-        <section className="space-y-4 border border-white/10 p-6">
-          <p className="label">목표 대비 평균</p>
-          {!profile ? (
-            <p className="text-sm text-zinc-500">목표를 설정하면 하루 평균이 목표보다 많았는지, 부족했는지 보여줍니다.</p>
-          ) : report.mealDays === 0 ? (
-            <p className="text-sm text-zinc-500">이 주에 식단 기록이 없어 비교할 수 없습니다.</p>
-          ) : (
-            <>
-              <ul className="grid gap-2 sm:grid-cols-2">
-                {[
-                  { label: "칼로리", avg: report.avgKcal, goal: kcalGoal, unit: "kcal" },
-                  { label: "탄수화물", avg: report.avgCarbs, goal: macros?.carbs ?? null, unit: "g" },
-                  { label: "단백질", avg: report.avgProtein, goal: proteinGoal, unit: "g" },
-                  { label: "지방", avg: report.avgFat, goal: macros?.fat ?? null, unit: "g" },
-                ].map((r) => {
-                  const status = r.avg === null ? null : goalStatus(r.avg, r.goal);
-                  const diff = r.avg !== null && r.goal !== null ? Math.round(r.avg - r.goal) : 0;
-                  return (
-                    <li key={r.label} className="flex items-center justify-between rounded-lg bg-zinc-950 px-4 py-3 text-sm">
-                      <span className="text-zinc-400">{r.label}</span>
-                      <span className="tabular-nums">
-                        {r.avg ?? "-"} / {r.goal === null ? "-" : Math.round(r.goal)} {r.unit}
-                        {status && (
-                          <span className="ml-2 font-mono text-[10px] font-bold uppercase text-action">
-                            {status === "달성" ? "달성" : `${status} ${diff > 0 ? "+" : ""}${diff}${r.unit}`}
-                          </span>
-                        )}
-                      </span>
-                    </li>
-                  );
-                })}
+          <section className="space-y-3 border border-white/10 p-6">
+            <p className="label">주간 피드백</p>
+            {!profile ? (
+              <p className="text-sm text-zinc-500">목표를 설정하면 잘한 점과 부족한 점을 여기서 알려드립니다.</p>
+            ) : report.mealDays === 0 ? (
+              <p className="text-sm text-zinc-500">이 주에 식단 기록이 없어 비교할 수 없습니다.</p>
+            ) : (
+              <ul className="space-y-2 text-sm text-zinc-300">
+                {feedbackLines(
+                  { avgKcal: report.avgKcal, avgCarbs: report.avgCarbs, avgProtein: report.avgProtein, avgFat: report.avgFat },
+                  kcalGoal,
+                  macros,
+                  proteinGoal,
+                ).map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
               </ul>
-              <p className="text-sm text-zinc-300">{summarize(report, kcalGoal, macros, proteinGoal)}</p>
-            </>
-          )}
-        </section>
+            )}
+          </section>
+        </>
       )}
     </div>
   );
 }
 
-/** 목표 대비 달성/초과/부족을 한 줄로 요약. 초과·부족한 항목을 골라 말한다. */
-function summarize(
+/** 주간 피드백 문장. 잘한 것(목표 범위 안)을 먼저, 그다음 초과·부족을 말한다. */
+function feedbackLines(
   report: { avgKcal: number | null; avgCarbs: number | null; avgProtein: number | null; avgFat: number | null },
   kcalGoal: number | null,
   macros: { carbs: number; fat: number } | null,
   proteinGoal: number | null,
-): string {
+): string[] {
   const rows = [
     { label: "칼로리", s: goalStatus(report.avgKcal ?? NaN, kcalGoal) },
     { label: "탄수화물", s: goalStatus(report.avgCarbs ?? NaN, macros?.carbs ?? null) },
     { label: "단백질", s: goalStatus(report.avgProtein ?? NaN, proteinGoal) },
     { label: "지방", s: goalStatus(report.avgFat ?? NaN, macros?.fat ?? null) },
   ].filter((r) => r.s !== null);
-  if (rows.length === 0) return "비교할 목표가 없습니다.";
+  if (rows.length === 0) return ["비교할 목표가 없습니다."];
+
+  const ok = rows.filter((r) => r.s === "달성").map((r) => r.label);
   const over = rows.filter((r) => r.s === "초과").map((r) => r.label);
   const under = rows.filter((r) => r.s === "부족").map((r) => r.label);
-  const ok = rows.filter((r) => r.s === "달성").map((r) => r.label);
-  const sentences: string[] = [];
-  if (over.length) sentences.push(`${listWithJosa(over)} 목표를 넘겼습니다.`);
-  if (under.length) sentences.push(`${listWithJosa(under)} 부족했습니다.`);
-  if (ok.length) sentences.push(`${listWithJosa(ok)} 목표 범위 안이었습니다.`);
-  return sentences.join(" ");
+  const lines: string[] = [];
+  if (ok.length) lines.push(`잘한 것: ${listWithJosa(ok)} 목표 범위 안이었습니다.`);
+  if (over.length) lines.push(`${listWithJosa(over)} 목표를 넘겼습니다.`);
+  if (under.length) lines.push(`${listWithJosa(under)} 부족했습니다.`);
+  return lines;
 }
 
 /** 마지막 글자 받침 유무에 맞춰 은/는을 붙인다. 목록이면 쉼표로 잇고 마지막 항목에만 붙인다. */
@@ -144,11 +148,22 @@ function listWithJosa(words: string[]): string {
   return `${words.join(", ")}${hasBatchim ? "은" : "는"}`;
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({
+  label,
+  value,
+  note,
+  highlight,
+}: {
+  label: string;
+  value: string;
+  note?: string;
+  highlight?: boolean;
+}) {
   return (
     <div className="bg-black p-6">
       <p className="label">{label}</p>
       <p className="mt-2 font-mono text-2xl font-black tabular-nums">{value}</p>
+      {note && <p className={`mt-2 font-mono text-[11px] ${highlight ? "text-action" : "text-zinc-500"}`}>{note}</p>}
     </div>
   );
 }
