@@ -6,7 +6,7 @@ import LandingHero from "@/components/LandingHero";
 import DailyCheckin from "@/components/DailyCheckin";
 import CheckMark from "@/components/CheckMark";
 import { useCountUp } from "@/lib/useCountUp";
-import { uid, useAppData, useCurrentYear, useToday } from "@/lib/store";
+import { uid, useAppData, useCurrentYear, useToday, type MealEntry, type WorkoutSet } from "@/lib/store";
 import {
   GOAL_LABEL,
   buildWeekReport,
@@ -265,7 +265,7 @@ export default function Dashboard() {
         </a>
       </section>
 
-      <MonthWorkoutCalendar sets={sets} today={today} />
+      <MonthWorkoutCalendar sets={sets} meals={meals} today={today} />
 
       {reportShown && !reportDone && (
         <MondayReport
@@ -515,16 +515,29 @@ function Ring({ pct, center }: { pct: number; center: string }) {
   );
 }
 
-/** 이번 달 운동 달력. 운동 기록이 있는 날은 주황 점, 오늘은 테두리로 표시한다. */
-function MonthWorkoutCalendar({ sets, today }: { sets: { date: string }[]; today: string }) {
+/** 이번 달 운동 달력. 운동 기록이 있는 날은 주황 점, 오늘은 테두리로 표시한다. 날짜를 누르면 그날 기록을 아래에 보여준다. */
+function MonthWorkoutCalendar({
+  sets,
+  meals,
+  today,
+}: {
+  sets: WorkoutSet[];
+  meals: MealEntry[];
+  today: string;
+}) {
+  const [selected, setSelected] = useState<string | null>(null);
   if (!today) return null;
   const year = Number(today.slice(0, 4));
   const month = Number(today.slice(5, 7));
   const cells = monthGrid(year, month);
   const { count, days } = monthWorkoutDays(sets, year, month);
   const names = ["일", "월", "화", "수", "목", "금", "토"];
+  const pick = selected ?? today;
+  const daySets = sets.filter((s) => s.date === pick);
+  const dayMeals = meals.filter((m) => m.date === pick);
 
   return (
+    <div className="space-y-4">
     <section className="space-y-4 border border-white/10 bg-black p-6">
       <div className="flex items-baseline justify-between">
         <p className="label">{month}월 운동</p>
@@ -544,8 +557,14 @@ function MonthWorkoutCalendar({ sets, today }: { sets: { date: string }[]; today
             <span key={`e${i}`} />
           ) : (
             <div key={c.date} className="flex aspect-square items-center justify-center">
-              <span
-                className={`relative flex h-8 w-8 items-center justify-center rounded-full text-xs tabular-nums transition ${
+              <button
+                onClick={() => setSelected(c.date)}
+                aria-label={`${c.date} 기록 보기`}
+                className={`relative flex h-8 w-8 items-center justify-center rounded-full text-xs tabular-nums transition hover:ring-1 hover:ring-action/60 ${
+                  pick === c.date
+                    ? "ring-2 ring-action"
+                    : ""
+                } ${
                   days.has(c.date)
                     ? "bg-action font-bold text-black"
                     : c.date === today
@@ -554,12 +573,56 @@ function MonthWorkoutCalendar({ sets, today }: { sets: { date: string }[]; today
                 }`}
               >
                 {c.day}
-              </span>
+              </button>
             </div>
           ),
         )}
       </div>
     </section>
+
+      <section className="space-y-3 border border-white/10 bg-black p-6">
+        <p className="label">{pick} 기록</p>
+        {daySets.length === 0 && dayMeals.length === 0 ? (
+          <p className="text-sm text-zinc-500">이 날은 운동과 식단 기록이 없습니다.</p>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-zinc-500">운동</p>
+              {daySets.length === 0 ? (
+                <p className="mt-2 text-sm text-zinc-600">없음</p>
+              ) : (
+                <ul className="mt-2 space-y-1 text-sm">
+                  {[...new Set(daySets.map((s) => s.exercise))].map((ex) => {
+                    const list = daySets.filter((s) => s.exercise === ex);
+                    return (
+                      <li key={ex} className="flex justify-between">
+                        <span>{ex}</span>
+                        <span className="tabular-nums text-zinc-400">{list.length}세트</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-zinc-500">식단</p>
+              {dayMeals.length === 0 ? (
+                <p className="mt-2 text-sm text-zinc-600">없음</p>
+              ) : (
+                <ul className="mt-2 space-y-1 text-sm">
+                  {dayMeals.map((m) => (
+                    <li key={m.id} className="flex justify-between">
+                      <span>{m.name}</span>
+                      <span className="tabular-nums text-zinc-400">{Math.round(m.kcal)} kcal</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
 
