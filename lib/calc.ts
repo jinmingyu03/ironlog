@@ -59,6 +59,40 @@ export function targetKcal(p: Profile, weightKg: number, year: number): number {
   return Math.round(tdee + delta) + (p.kcalAdjust ?? 0);
 }
 
+/* ---------- 월간 운동 달력 ---------- */
+
+export interface MonthCell {
+  date: string; // YYYY-MM-DD, 이번 달에 속한 날만
+  day: number;
+  weekday: number; // 0=일 ~ 6=토
+}
+
+/** 해당 연·월의 날짜 목록. month는 1~12. 달력 앞쪽 빈칸은 null로 채운다(일요일 시작). */
+export function monthGrid(year: number, month: number): (MonthCell | null)[] {
+  const first = new Date(Date.UTC(year, month - 1, 1));
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const lead = first.getUTCDay();
+  const cells: (MonthCell | null)[] = Array.from({ length: lead }, () => null);
+  for (let d = 1; d <= lastDay; d++) {
+    const date = `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const weekday = new Date(Date.UTC(year, month - 1, d)).getUTCDay();
+    cells.push({ date, day: d, weekday });
+  }
+  while (cells.length % 7 !== 0) cells.push(null);
+  return cells;
+}
+
+/** 이번 달에 운동 기록이 있는 날짜 수와 날짜 집합 */
+export function monthWorkoutDays(
+  sets: { date: string }[],
+  year: number,
+  month: number,
+): { count: number; days: Set<string> } {
+  const prefix = `${year}-${String(month).padStart(2, "0")}-`;
+  const days = new Set(sets.filter((s) => s.date.startsWith(prefix)).map((s) => s.date));
+  return { count: days.size, days };
+}
+
 /* ---------- 하루 리뷰 (어제 기록 요약) ---------- */
 
 /** "YYYY-MM-DD"에서 days일 뒤(음수면 앞) 날짜를 구한다. 시간대 영향을 피하려고 UTC로 계산한다. */

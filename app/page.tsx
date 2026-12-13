@@ -11,6 +11,8 @@ import {
   GOAL_LABEL,
   buildWeekReport,
   carbPaybackG,
+  monthGrid,
+  monthWorkoutDays,
   dayReviewItems,
   shiftDate,
   weekdayOf,
@@ -249,7 +251,7 @@ export default function Dashboard() {
         </Link>
       </section>
 
-      <WeekSummary cardio={cardio} meals={meals} today={today} />
+      <MonthWorkoutCalendar sets={sets} today={today} />
 
       {reportShown && !reportDone && (
         <MondayReport
@@ -499,36 +501,49 @@ function Ring({ pct, center }: { pct: number; center: string }) {
   );
 }
 
-/** 최근 7일(오늘 포함) 요약: 유산소 분, 식단 기록 일수 */
-function WeekSummary({
-  cardio,
-  meals,
-  today,
-}: {
-  cardio: { date: string; minutes: number }[];
-  meals: { date: string }[];
-  today: string;
-}) {
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(today + "T00:00:00");
-    d.setDate(d.getDate() - (6 - i));
-    return d.toISOString().slice(0, 10);
-  });
-  const inWeek = (date: string) => days.includes(date);
-  const cardioMin = cardio.filter((c) => inWeek(c.date)).reduce((s, c) => s + c.minutes, 0);
-  const mealDays = new Set(meals.filter((m) => inWeek(m.date)).map((m) => m.date)).size;
+/** 이번 달 운동 달력. 운동 기록이 있는 날은 주황 점, 오늘은 테두리로 표시한다. */
+function MonthWorkoutCalendar({ sets, today }: { sets: { date: string }[]; today: string }) {
+  if (!today) return null;
+  const year = Number(today.slice(0, 4));
+  const month = Number(today.slice(5, 7));
+  const cells = monthGrid(year, month);
+  const { count, days } = monthWorkoutDays(sets, year, month);
+  const names = ["일", "월", "화", "수", "목", "금", "토"];
 
   return (
-    <section className="grid gap-px bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
-      <div className="bg-black p-6">
-        <p className="label">Week · 유산소</p>
-        <p className="stat-value">{cardioMin}<span className="ml-1 text-base text-zinc-600">분</span></p>
-        <p className="mt-2 font-mono text-[11px] text-zinc-500">최근 7일</p>
+    <section className="space-y-4 border border-white/10 bg-black p-6">
+      <div className="flex items-baseline justify-between">
+        <p className="label">{month}월 운동</p>
+        <p className="font-mono text-sm text-zinc-300">
+          <span className="text-2xl font-black text-action tabular-nums">{count}</span>
+          <span className="ml-1 text-xs text-zinc-500">일</span>
+        </p>
       </div>
-      <div className="bg-black p-6">
-        <p className="label">Week · 식단</p>
-        <p className="stat-value">{mealDays}<span className="ml-1 text-base text-zinc-600">/7일</span></p>
-        <p className="mt-2 font-mono text-[11px] text-zinc-500">기록한 날</p>
+      <div className="grid grid-cols-7 gap-1 text-center font-mono text-[10px] uppercase tracking-wider text-zinc-600">
+        {names.map((n) => (
+          <span key={n}>{n}</span>
+        ))}
+      </div>
+      <div className="grid grid-cols-7 gap-1">
+        {cells.map((c, i) =>
+          c === null ? (
+            <span key={`e${i}`} />
+          ) : (
+            <div key={c.date} className="flex aspect-square items-center justify-center">
+              <span
+                className={`relative flex h-8 w-8 items-center justify-center rounded-full text-xs tabular-nums transition ${
+                  days.has(c.date)
+                    ? "bg-action font-bold text-black"
+                    : c.date === today
+                      ? "border border-action/60 text-action"
+                      : "text-zinc-500"
+                }`}
+              >
+                {c.day}
+              </span>
+            </div>
+          ),
+        )}
       </div>
     </section>
   );
