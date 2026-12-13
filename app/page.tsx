@@ -81,7 +81,7 @@ export default function Dashboard() {
 
   if (!profile) {
     const todaySetsNoProfile = sets.filter((s) => s.date === today);
-    const volumeNoProfile = Math.round(todaySetsNoProfile.reduce((s, x) => s + x.weightKg * x.reps, 0));
+    const exercisesNoProfile = new Set(todaySetsNoProfile.map((s) => s.exercise)).size;
     const sumMeal = (k: "kcal" | "carbsG" | "proteinG" | "fatG") => todayMeals.reduce((s, m) => s + m[k], 0);
     return (
       <div className="space-y-12">
@@ -90,8 +90,8 @@ export default function Dashboard() {
         <section className="grid gap-px bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
           <Link href="/workout" className="group bg-black p-6 transition hover:bg-white/[0.03]">
             <p className="label">오늘 운동</p>
-            <p className="stat-value">{todaySetsNoProfile.length}<span className="ml-1 text-base text-zinc-600">세트</span></p>
-            <p className="mt-2 font-mono text-[11px] text-zinc-500">volume {volumeNoProfile.toLocaleString()} kg</p>
+            <p className="stat-value">{exercisesNoProfile}<span className="ml-1 text-base text-zinc-600">종목</span></p>
+            <p className="mt-2 font-mono text-[11px] text-zinc-500">오늘 기록</p>
           </Link>
           <Link href="/diet" className="group bg-black p-6 transition hover:bg-white/[0.03]">
             <p className="label">오늘 칼로리</p>
@@ -137,7 +137,7 @@ export default function Dashboard() {
   const light = score !== null ? trafficLight(score) : null;
 
   const todaySets = sets.filter((s) => s.date === today);
-  const volume = Math.round(todaySets.reduce((s, x) => s + x.weightKg * x.reps, 0));
+  const todayExercises = new Set(todaySets.map((s) => s.exercise)).size;
 
   const ma = movingAverage(weights);
   const lastMa = ma.length ? ma[ma.length - 1].ma : null;
@@ -249,7 +249,7 @@ export default function Dashboard() {
         </Link>
       </section>
 
-      <WeekSummary sets={sets} cardio={cardio} meals={meals} today={today} />
+      <WeekSummary cardio={cardio} meals={meals} today={today} />
 
       {reportShown && !reportDone && (
         <MondayReport
@@ -370,13 +370,7 @@ export default function Dashboard() {
       <section className="grid gap-px bg-white/10 md:grid-cols-2">
         <Link href="/workout" className="group bg-black p-8 transition hover:bg-white/[0.03]">
           <p className="label">Workout</p>
-          {todaySets.length === 0 ? (
-            <p className="mt-3 text-sm text-zinc-500">오늘 기록된 세트가 없습니다.</p>
-          ) : (
-            <p className="mt-3 font-mono text-sm text-zinc-300">
-              <span className="text-4xl font-bold text-zinc-100">{todaySets.length}</span> sets · volume <span className="text-accent">{volume.toLocaleString()} kg</span>
-            </p>
-          )}
+          <p className="mt-3 font-mono text-sm text-zinc-400">{todaySets.length === 0 ? "오늘 기록 없음" : `오늘 ${todayExercises} 종목`}</p>
           <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.15em] text-zinc-600 group-hover:text-accent">Open →</p>
         </Link>
         <Link href="/cardio" className="group bg-black p-8 transition hover:bg-white/[0.03]">
@@ -505,14 +499,12 @@ function Ring({ pct, center }: { pct: number; center: string }) {
   );
 }
 
-/** 최근 7일(오늘 포함) 요약: 운동 세트, 유산소 분, 식단 기록 일수 */
+/** 최근 7일(오늘 포함) 요약: 유산소 분, 식단 기록 일수 */
 function WeekSummary({
-  sets,
   cardio,
   meals,
   today,
 }: {
-  sets: { date: string; weightKg: number; reps: number }[];
   cardio: { date: string; minutes: number }[];
   meals: { date: string }[];
   today: string;
@@ -523,23 +515,11 @@ function WeekSummary({
     return d.toISOString().slice(0, 10);
   });
   const inWeek = (date: string) => days.includes(date);
-  const setCount = sets.filter((s) => inWeek(s.date)).length;
-  const volume = Math.round(sets.filter((s) => inWeek(s.date)).reduce((s, x) => s + x.weightKg * x.reps, 0));
   const cardioMin = cardio.filter((c) => inWeek(c.date)).reduce((s, c) => s + c.minutes, 0);
   const mealDays = new Set(meals.filter((m) => inWeek(m.date)).map((m) => m.date)).size;
 
   return (
     <section className="grid gap-px bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
-      <div className="bg-black p-6">
-        <p className="label">Week · 세트</p>
-        <p className="stat-value">{setCount}</p>
-        <p className="mt-2 font-mono text-[11px] text-zinc-500">최근 7일</p>
-      </div>
-      <div className="bg-black p-6">
-        <p className="label">Week · 볼륨</p>
-        <p className="stat-value">{volume.toLocaleString()}</p>
-        <p className="mt-2 font-mono text-[11px] text-zinc-500">kg × 횟수 합계</p>
-      </div>
       <div className="bg-black p-6">
         <p className="label">Week · 유산소</p>
         <p className="stat-value">{cardioMin}<span className="ml-1 text-base text-zinc-600">분</span></p>
