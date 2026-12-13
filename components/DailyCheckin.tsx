@@ -32,6 +32,7 @@ export default function DailyCheckin({
   // 데이터 로드와 날짜 확정 후 한 번만 판단한다
   useEffect(() => {
     if (!today || !loaded) return;
+    if (data.checkinEnabled === false) return;
     const already = data.sleep.some((s) => s.date === today);
     const skipped = localStorage.getItem(storageKey) === "done";
     if (!already && !skipped) {

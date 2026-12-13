@@ -81,6 +81,8 @@ export interface AppData {
   cardio: CardioEntry[];
   workingWeights: Partial<Record<LiftKey, number>>; // 5x5 시작 작업 중량(kg) - 실제로 드는 무게
   failReps: Partial<Record<LiftKey, number>>; // 5x5 실패 세트의 실제 횟수 (0~4)
+  /** 하루 첫 진입 체크인 팝업 사용 여부. 없으면 사용(true) */
+  checkinEnabled?: boolean;
   supplements: string[]; // 등록한 영양제 이름
   supplementLog: Record<string, string[]>; // 날짜(YYYY-MM-DD)별 복용한 영양제 이름
 }

@@ -6,7 +6,7 @@ import LandingHero from "@/components/LandingHero";
 import DailyCheckin from "@/components/DailyCheckin";
 import CheckMark from "@/components/CheckMark";
 import { useCountUp } from "@/lib/useCountUp";
-import { useAppData, useCurrentYear, useToday } from "@/lib/store";
+import { uid, useAppData, useCurrentYear, useToday } from "@/lib/store";
 import {
   GOAL_LABEL,
   carbPaybackG,
@@ -25,6 +25,7 @@ export default function Dashboard() {
   const [today] = useToday();
   const year = useCurrentYear();
   const [newSupp, setNewSupp] = useState("");
+  const [weightDraft, setWeightDraft] = useState("");
 
   const { profile, weights, meals, sets, sleep, cardio, supplements, supplementLog } = data;
   const takenToday = supplementLog[today] ?? [];
@@ -125,6 +126,23 @@ export default function Dashboard() {
 
   // 주간 피드백: 체중 기록이 충분할 때만 추천. 적용은 버튼으로만 반영한다
   const feedbackRaw = profile && today ? weeklyFeedback(profile, weights, today) : null;
+
+  // 오늘 체중 입력: 오늘 기록이 있으면 그 값을 고쳐 쓰고, 없으면 새로 만든다
+  const todayWeight = weights.find((w) => w.date === today);
+  const saveWeight = () => {
+    const v = Number(weightDraft);
+    if (!Number.isFinite(v) || v <= 0 || !today) return;
+    update((prev) => ({
+      ...prev,
+      weights: [
+        ...prev.weights.filter((w) => w.date !== today),
+        { id: todayWeight?.id ?? uid(), date: today, weightKg: v },
+      ],
+    }));
+    setWeightDraft("");
+  };
+  const toggleCheckin = () =>
+    update((prev) => ({ ...prev, checkinEnabled: prev.checkinEnabled === false }));
   // 적용 후 7일 동안은 같은 추천을 다시 보여주지 않는다
   const appliedRecently =
     !!profile.feedbackAppliedOn &&
@@ -201,6 +219,27 @@ export default function Dashboard() {
       )}
 
       <section className="space-y-4 border border-white/10 p-6">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-4">
+          <div className="space-y-2">
+            <p className="label">오늘 체중</p>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                step="0.1"
+                min="0"
+                placeholder={todayWeight ? `${todayWeight.weightKg}kg` : "예: 70.5"}
+                value={weightDraft}
+                onChange={(e) => setWeightDraft(e.target.value)}
+                className="input !w-32 !py-2"
+                aria-label="오늘 체중 (kg)"
+              />
+              <button onClick={saveWeight} className="btn-ghost !py-2">{todayWeight ? "수정" : "저장"}</button>
+            </div>
+          </div>
+          <button onClick={toggleCheckin} className="font-mono text-[11px] uppercase tracking-[0.1em] text-zinc-500 hover:text-action">
+            체크인 팝업: {data.checkinEnabled === false ? "꺼짐" : "켜짐"}
+          </button>
+        </div>
         <div className="flex items-center justify-between">
           <p className="label">Supplements · 오늘 복용</p>
           <p className="font-mono text-[11px] text-zinc-500">
