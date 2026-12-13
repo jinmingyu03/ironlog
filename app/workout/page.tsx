@@ -116,6 +116,9 @@ export default function WorkoutPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState({ weightKg: "", reps: "" });
   const [oneRm, setOneRm] = useState<Partial<Record<LiftKey, string>>>({});
+  const [calcLift, setCalcLift] = useState<LiftKey>("bench");
+  const [calcWeight, setCalcWeight] = useState("");
+  const [calcReps, setCalcReps] = useState("");
 
   if (!loaded) return <p className="text-zinc-500">불러오는 중...</p>;
 
@@ -128,6 +131,12 @@ export default function WorkoutPage() {
     const v = e1rm(s.weightKg, s.reps);
     if (!bestByExercise[s.exercise] || v > bestByExercise[s.exercise]) bestByExercise[s.exercise] = v;
   }
+
+  // 1RM 계산기: 입력값으로 추정 1RM을 계산하고, 기록에 있는 같은 종목의 최고값을 함께 보여준다
+  const cw = Number(calcWeight);
+  const cr = Number(calcReps);
+  const calcResult = cw > 0 && cr > 0 && Number.isInteger(cr) ? e1rm(cw, cr) : null;
+  const calcBest = bestByExercise[LIFT_LABEL[calcLift]] ?? null;
 
   const setWorking = (k: LiftKey, v: string) =>
     update((prev) => ({ ...prev, workingWeights: { ...prev.workingWeights, [k]: Number(v) || undefined } }));
@@ -390,6 +399,45 @@ export default function WorkoutPage() {
 
       {view === "strength" && <WorkingTrend sets={data.sets} />}
 
+      {view === "strength" && (
+        <section className="card space-y-5">
+          <div>
+            <h2 className="section-title">1RM 계산기</h2>
+            <p className="mt-1 text-xs text-zinc-500">중량과 반복을 넣으면 Epley 공식으로 추정 1RM을 계산합니다. 직접 해본 값이 있다면 참고용으로 쓰세요.</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
+            <div>
+              <label className="label" htmlFor="calc-ex">종목</label>
+              <select id="calc-ex" className="input" value={calcLift} onChange={(e) => setCalcLift(e.target.value as LiftKey)}>
+                {LIFTS.map((k) => (
+                  <option key={k} value={k}>{LIFT_LABEL[k]}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="label" htmlFor="calc-w">중량 (kg)</label>
+              <input id="calc-w" type="number" step="0.5" min="0" className="input" value={calcWeight} onChange={(e) => setCalcWeight(e.target.value)} />
+            </div>
+            <div>
+              <label className="label" htmlFor="calc-r">반복</label>
+              <input id="calc-r" type="number" min="1" className="input" value={calcReps} onChange={(e) => setCalcReps(e.target.value)} />
+            </div>
+            <div className="font-mono text-sm">
+              {calcResult === null ? (
+                <span className="text-zinc-500">값을 입력하세요</span>
+              ) : (
+                <span>1RM <span className="text-xl font-black text-action tabular-nums">{calcResult}kg</span></span>
+              )}
+            </div>
+          </div>
+          {calcBest !== null && (
+            <p className="text-xs text-zinc-500">
+              기록의 최고 추정 1RM: {LIFT_LABEL[calcLift]} <span className="text-zinc-300 tabular-nums">{calcBest}kg</span>
+            </p>
+          )}
+        </section>
+      )}
+
       {view === "free" && (
       <section className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">
@@ -473,21 +521,6 @@ export default function WorkoutPage() {
             )}
           </div>
 
-          <div className="card">
-            <h2 className="section-title">종목별 최고 추정 1RM</h2>
-            {Object.keys(bestByExercise).length === 0 ? (
-              <EmptyState title="1RM 기록 없음" hint="세트를 기록하면 종목별 최고 추정 1RM이 여기에 나타납니다." />
-            ) : (
-              <ul className="grid gap-2 sm:grid-cols-2">
-                {Object.entries(bestByExercise).map(([name, v]) => (
-                  <li key={name} className="flex justify-between rounded-xl bg-zinc-950 px-4 py-3 text-sm">
-                    <span>{name}</span>
-                    <span className="font-bold tabular-nums">{v} kg</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
         </div>
 
         <RestTimer defaultSec={restDefault} />
