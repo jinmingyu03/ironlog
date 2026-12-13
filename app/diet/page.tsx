@@ -239,11 +239,11 @@ export default function DietPage() {
                         <select
                           value={slotOf(m)}
                           onChange={(e) => setSlot(m.id, Number(e.target.value))}
-                          className="input !w-auto !py-1 text-xs"
+                          className="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-100 focus:border-action focus:outline-none"
                           aria-label="식사 번호 변경"
                         >
                           {Array.from({ length: nextSlot }, (_, i) => i + 1).map((n) => (
-                            <option key={n} value={n}>식사 {n}</option>
+                            <option key={n} value={n} className="bg-zinc-900 text-zinc-100">식사 {n}</option>
                           ))}
                         </select>
                         <button onClick={() => startEdit(m)} className="btn-ghost">수정</button>
