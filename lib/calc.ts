@@ -108,6 +108,88 @@ export function dayReviewItems(
   return rows.map((r) => ({ ...r, status: goalStatus(r.eaten, r.goal) }));
 }
 
+/* ---------- 주간 리포트 (지난 7일 요약) ---------- */
+
+export interface WeekReport {
+  /** 시작일(월요일)과 끝일(일요일). 입력 날짜 기준으로 지난 7일을 쓴다 */
+  from: string;
+  to: string;
+  /** 식단 기록이 있는 날 수 */
+  mealDays: number;
+  /** 식단 기록일 기준 하루 평균 (기록이 없으면 null) */
+  avgKcal: number | null;
+  avgCarbs: number | null;
+  avgProtein: number | null;
+  avgFat: number | null;
+  /** 주간 체중 변화 (kg). 양쪽 주에 기록이 부족하면 null */
+  weightChangeKg: number | null;
+  workoutSets: number;
+  cardioMinutes: number;
+  /** 체크인 기록 평균 컨디션 점수 (없으면 null) */
+  avgCondition: number | null;
+}
+
+/** 기준일 직전 7일(from ~ to, 양 끝 포함). 기준일 자체는 포함하지 않는다. */
+export function weekRange(endDate: string): { from: string; to: string } {
+  return { from: shiftDate(endDate, -7), to: shiftDate(endDate, -1) };
+}
+
+/**
+ * 지난 7일 요약. 식단 평균은 기록이 있는 날만 나눈다.
+ * 체중 변화는 직전 7일과 그 전 7일 평균 차이(주간 피드백과 같은 기준)를 쓴다.
+ */
+export function buildWeekReport(
+  input: {
+    meals: { date: string; kcal: number; carbsG: number; proteinG: number; fatG: number }[];
+    weights: { date: string; weightKg: number }[];
+    sets: { date: string; weightKg: number; reps: number }[];
+    cardio: { date: string; minutes: number }[];
+    sleep: { date: string; hours: number; fatigue: number; soreness: number }[];
+  },
+  endDate: string,
+): WeekReport {
+  const { from, to } = weekRange(endDate);
+  const inRange = (d: string, a: string, b: string) => d >= a && d <= b;
+
+  const meals = input.meals.filter((m) => inRange(m.date, from, to));
+  const days = new Set(meals.map((m) => m.date)).size;
+  const sum = (k: "kcal" | "carbsG" | "proteinG" | "fatG") => meals.reduce((s, m) => s + m[k], 0);
+  const avg = (v: number) => (days > 0 ? Math.round(v / days) : null);
+
+  const sets = input.sets.filter((s) => inRange(s.date, from, to));
+  const cardio = input.cardio.filter((c) => inRange(c.date, from, to));
+  const sleep = input.sleep.filter((s) => inRange(s.date, from, to));
+  const condScores = sleep.map((s) => conditionScore(s.hours, s.fatigue, s.soreness));
+  const avgCondition = condScores.length
+    ? Math.round(condScores.reduce((a, b) => a + b, 0) / condScores.length)
+    : null;
+
+  // 체중 변화: 이번 주 평균 - 지난 주 평균 (주간 피드백과 같은 구간 기준)
+  const prevFrom = shiftDate(from, -7);
+  const prevTo = shiftDate(to, -7);
+  const wAvg = (a: string, b: string) => {
+    const xs = input.weights.filter((w) => inRange(w.date, a, b));
+    return xs.length >= FEEDBACK_MIN_DAYS ? xs.reduce((s, w) => s + w.weightKg, 0) / xs.length : null;
+  };
+  const thisW = wAvg(from, to);
+  const prevW = wAvg(prevFrom, prevTo);
+  const weightChangeKg = thisW !== null && prevW !== null ? Math.round((thisW - prevW) * 100) / 100 : null;
+
+  return {
+    from,
+    to,
+    mealDays: days,
+    avgKcal: avg(sum("kcal")),
+    avgCarbs: avg(sum("carbsG")),
+    avgProtein: avg(sum("proteinG")),
+    avgFat: avg(sum("fatG")),
+    weightChangeKg,
+    workoutSets: sets.length,
+    cardioMinutes: cardio.reduce((s, c) => s + c.minutes, 0),
+    avgCondition,
+  };
+}
+
 /* ---------- 주간 피드백 ---------- */
 
 /** 주간 피드백 최소 데이터: 최근 7일과 그 전 7일 각각 체중 기록이 있어야 한다 */

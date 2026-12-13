@@ -22,6 +22,7 @@ const NAV = [
   { href: "/sleep", label: "RECOVERY" },
   { href: "/cardio", label: "CARDIO" },
   { href: "/calendar", label: "CALENDAR" },
+  { href: "/report", label: "REPORT" },
   { href: "/backup", label: "DATA" },
 ];
 
