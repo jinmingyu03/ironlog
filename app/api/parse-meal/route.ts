@@ -5,6 +5,7 @@ type Body = { text?: string };
 interface LlmItem {
   name: string;
   amount: string;
+  meal: string;
   kcal: number;
   carbsG: number;
   proteinG: number;
@@ -16,8 +17,10 @@ const SYSTEM = `너는 한국어 식단 기록을 영양 값으로 바꾸는 도
 - 문맥을 읽어라. "계란 하나만 들어있음", "고기 없고" 같은 표현은 그대로 반영한다.
 - 음식 안에 들어있는 재료는 따로 세지 않는다. 예: "돌솥비빔밥(계란 1개 포함)"은 돌솥비빔밥 한 항목이다.
 - 양이 없으면 보통 1인분으로 보고 amount에 "1인분 (추정)"이라고 적는다.
+- meal은 식사 시간이다. 아침/점심/저녁/간식 중 하나로 적고, 언급이 없으면 "" 로 둔다.
+  같은 식사에 속한 음식(예: "아침에 계란이랑 햇반")은 모두 같은 meal 값을 준다.
 - 영양은 한국 식품 기준 대략값이다. kcal, 탄수화물(g), 단백질(g), 지방(g)을 정수로 준다.
-- 반드시 JSON만 출력한다: {"items":[{"name":"","amount":"","kcal":0,"carbsG":0,"proteinG":0,"fatG":0}]}`;
+- 반드시 JSON만 출력한다: {"items":[{"name":"","amount":"","meal":"","kcal":0,"carbsG":0,"proteinG":0,"fatG":0}]}`;
 
 async function parseWithLlm(text: string): Promise<LlmItem[] | null> {
   const key = process.env.GEMINI_API_KEY;

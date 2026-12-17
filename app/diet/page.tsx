@@ -38,11 +38,18 @@ export default function DietPage() {
   const setField = (k: keyof typeof EMPTY, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   const saveAi = (items: ParsedMeal[]) => {
+    // 같은 식사 시간(meal)끼리 한 식사 번호로 묶는다. 시간 정보가 없는 항목은 한 끼로 본다.
+    const groupKey = (it: ParsedMeal) => (it.meal ?? "").trim() || "__none__";
+    const slotByGroup = new Map<string, number>();
+    for (const it of items) {
+      const k = groupKey(it);
+      if (!slotByGroup.has(k)) slotByGroup.set(k, nextSlot + slotByGroup.size);
+    }
     update((prev) => ({
       ...prev,
       meals: [
         ...prev.meals,
-        ...items.map((it, i) => ({
+        ...items.map((it) => ({
           id: uid(),
           date,
           name: it.name.trim() || "이름 없음",
@@ -50,7 +57,7 @@ export default function DietPage() {
           carbsG: Math.round(it.carbsG),
           proteinG: Math.round(it.proteinG),
           fatG: Math.round(it.fatG),
-          slot: nextSlot + i,
+          slot: slotByGroup.get(groupKey(it))!,
         })),
       ],
     }));

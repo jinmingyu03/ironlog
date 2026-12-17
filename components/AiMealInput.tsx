@@ -5,6 +5,8 @@ import { useState } from "react";
 export interface ParsedMeal {
   name: string;
   amount?: string;
+  /** 식사 시간(아침/점심/저녁/간식). 같은 값끼리 한 식사 번호로 묶인다. */
+  meal?: string;
   kcal: number;
   carbsG: number;
   proteinG: number;

@@ -49,4 +49,4 @@ git push
 
 ## 5. 환경 변수
 
-현재 버전은 API 키나 외부 서비스를 사용하지 않아 환경 변수가 필요하지 않습니다.
+텍스트 식단 분석(AI)을 쓰려면 Vercel 프로젝트의 **Settings > Environment Variables**에 `GEMINI_API_KEY`를 추가합니다. 값을 넣은 뒤에는 **Deployments**에서 재배포해야 적용됩니다. 키가 없으면 AI 분석만 실패하고, 수동 입력은 정상 동작합니다. 모델을 바꾸려면 `GEMINI_MODEL`을 추가로 설정합니다.
