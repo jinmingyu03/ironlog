@@ -30,7 +30,12 @@ export async function renderWeekCard(report: WeekReport, goalLabel: string): Pro
 
   ctx.fillStyle = "#a1a1aa";
   ctx.font = `36px ${FONT}`;
-  ctx.fillText(`${report.from} ~ ${report.to}  ·  ${goalLabel}`, 80, 340);
+  ctx.fillText(`${report.from} ~ ${report.to}`, 80, 340);
+
+  // 목표 라벨은 별도 줄(강조색)에 둔다. 카드 영역(y 480~)과 겹치지 않는 높이다.
+  ctx.fillStyle = ACCENT;
+  ctx.font = `bold 34px ${FONT}`;
+  ctx.fillText(goalLabel, 80, 402);
 
   const v = (n: number | null, unit: string) => (n === null ? "-" : `${n}${unit}`);
   const wc = report.weightChangeKg === null ? "-" : `${report.weightChangeKg > 0 ? "+" : ""}${report.weightChangeKg}kg`;
@@ -43,26 +48,28 @@ export async function renderWeekCard(report: WeekReport, goalLabel: string): Pro
     { label: "평균 컨디션", value: v(report.avgCondition, "점") },
   ];
 
-  // 2열 3행 그리드
+  // 2열 3행 그리드. 카드 높이 160, 세로 간격 20. 맨 위 카드는 y=480에서 시작한다.
   const colX = [80, 560];
-  // 카드 세로 위치: 각 카드는 (y-120)부터 170px 높이. 부제목(y=340)과 겹치지 않도록 아래로 내린다.
-  const rowY = [540, 720, 900];
+  const CARD_W = 440;
+  const CARD_H = 160;
+  const GAP = 20;
+  const TOP = 480;
   items.forEach((it, i) => {
     const x = colX[i % 2];
-    const y = rowY[Math.floor(i / 2)];
+    const top = TOP + Math.floor(i / 2) * (CARD_H + GAP);
     ctx.fillStyle = "#18181b";
-    ctx.fillRect(x, y - 120, 440, 170);
+    ctx.fillRect(x, top, CARD_W, CARD_H);
     ctx.fillStyle = "#a1a1aa";
     ctx.font = `30px ${FONT}`;
-    ctx.fillText(it.label, x + 30, y - 66);
+    ctx.fillText(it.label, x + 30, top + 52);
     ctx.fillStyle = "#ffffff";
     ctx.font = `bold 52px ${FONT}`;
-    ctx.fillText(it.value, x + 30, y + 10);
+    ctx.fillText(it.value, x + 30, top + 122);
   });
 
   ctx.fillStyle = "#52525b";
   ctx.font = `28px ${FONT}`;
-  ctx.fillText("ironlog-jinmingyu.vercel.app", 80, 1010);
+  ctx.fillText("ironlog-jinmingyu.vercel.app", 80, 1040);
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("이미지 생성 실패"))), "image/png");
