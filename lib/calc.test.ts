@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   FEEDBACK_MAX_STEP,
   buildWeekReport,
+  goalEta,
   goalStatus,
   monthGrid,
   monthWorkoutDays,
@@ -172,5 +173,45 @@ describe("weeklyFeedback (주간 체중 피드백)", () => {
     ];
     const f = weeklyFeedback(cut, weights, "2026-12-13");
     expect(Math.abs(f!.suggestKcal)).toBeLessThanOrEqual(FEEDBACK_MAX_STEP);
+  });
+});
+
+describe("goalEta (목표 도달 예상일)", () => {
+  const cutTarget: Profile = {
+    sex: "male",
+    birthYear: 1990,
+    heightCm: 175,
+    goal: "cut",
+    targetWeightKg: 70,
+    goalWeeks: 10,
+  };
+
+  it("감량 속도가 목표 방향이면 예상일을 계산한다", () => {
+    // 지난 7일 평균 80, 직전 7일 평균 81 → 주당 -1kg, 80→70 남은 10kg이라 10주(70일) 후
+    const weights = [
+      { date: "2026-12-04", weightKg: 81 },
+      { date: "2026-12-05", weightKg: 81 },
+      { date: "2026-12-11", weightKg: 80 },
+      { date: "2026-12-12", weightKg: 80 },
+    ];
+    const eta = goalEta(cutTarget, weights, "2026-12-13");
+    expect(eta).not.toBeNull();
+    expect(eta!.weeksLeft).toBeCloseTo(10, 1);
+    expect(eta!.date).toBe("2027-02-21");
+  });
+
+  it("속도가 목표와 반대 방향이면 null", () => {
+    const weights = [
+      { date: "2026-12-04", weightKg: 80 },
+      { date: "2026-12-05", weightKg: 80 },
+      { date: "2026-12-11", weightKg: 81 },
+      { date: "2026-12-12", weightKg: 81 },
+    ];
+    expect(goalEta(cutTarget, weights, "2026-12-13")).toBeNull();
+  });
+
+  it("목표 체중이 없거나 데이터가 부족하면 null", () => {
+    expect(goalEta({ ...cutTarget, targetWeightKg: undefined }, [], "2026-12-13")).toBeNull();
+    expect(goalEta(cutTarget, [{ date: "2026-12-12", weightKg: 80 }], "2026-12-13")).toBeNull();
   });
 });

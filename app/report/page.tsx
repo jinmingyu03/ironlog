@@ -3,13 +3,15 @@
 import { useState } from "react";
 import EmptyState from "@/components/EmptyState";
 import { useAppData, useCurrentYear, useToday } from "@/lib/store";
-import { buildWeekReport, dailyKcalTarget, goalStatus, macroTargets, shiftDate, targetProtein, weekRange } from "@/lib/calc";
+import { GOAL_LABEL, buildWeekReport, dailyKcalTarget, goalStatus, macroTargets, shiftDate, targetProtein, weekRange } from "@/lib/calc";
+import { renderWeekCard } from "@/lib/weekCard";
 
 /** 주 단위 리포트. 기준일 직전 7일을 보여주고, 이전 주로 넘겨 볼 수 있다. 추천은 하지 않는다. */
 export default function ReportPage() {
   const { data, loaded } = useAppData();
   const [today] = useToday();
   const [weeksBack, setWeeksBack] = useState(0);
+  const [saving, setSaving] = useState(false);
   const year = useCurrentYear();
 
   if (!loaded) return <p className="text-zinc-500">불러오는 중...</p>;
@@ -38,6 +40,22 @@ export default function ReportPage() {
   const hasAny =
     report.mealDays > 0 || report.workoutDays > 0 || report.weightChangeKg !== null || report.avgCondition !== null;
 
+  const saveCard = async () => {
+    setSaving(true);
+    try {
+      const goalLabel = profile ? GOAL_LABEL[profile.goal] : "목표 미설정";
+      const blob = await renderWeekCard(report, goalLabel);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ironlog-week-${report.to}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const macroRows = [
     { label: "칼로리", avg: report.avgKcal, goal: kcalGoal, unit: "kcal" },
     { label: "탄수화물", avg: report.avgCarbs, goal: macros?.carbs ?? null, unit: "g" },
@@ -57,6 +75,11 @@ export default function ReportPage() {
         <button onClick={() => setWeeksBack((n) => n + 1)} className="btn-ghost">← 이전 주</button>
         <p className="font-mono text-xs text-zinc-400">{from} ~ {to}</p>
         <button onClick={() => setWeeksBack((n) => Math.max(0, n - 1))} disabled={weeksBack === 0} className="btn-ghost disabled:opacity-30">다음 주 →</button>
+      </div>
+      <div className="flex justify-end">
+        <button onClick={saveCard} disabled={saving || !hasAny} className="btn-ghost disabled:opacity-40">
+          {saving ? "만드는 중..." : "카드 이미지 저장"}
+        </button>
       </div>
 
       {!hasAny ? (

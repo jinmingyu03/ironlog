@@ -319,6 +319,34 @@ export function weeklyFeedback(
   return { avgKg, prevAvgKg, actualWeeklyKg, expectedWeeklyKg, suggestKcal, message };
 }
 
+/* ---------- 목표 도달 예상일 ---------- */
+
+export interface GoalEta {
+  /** 예상 도달일 (YYYY-MM-DD) */
+  date: string;
+  /** 오늘부터 도달까지 남은 주 수 (소수) */
+  weeksLeft: number;
+  /** 최근 주간 평균 변화 (kg/주) */
+  weeklyKg: number;
+}
+
+/**
+ * 최근 주간 변화 속도가 목표 방향일 때만 예상일을 계산한다.
+ * 현재 체중은 지난 7일 평균, 속도는 주간 피드백과 같은 기준(지난 7일 vs 직전 7일)을 쓴다.
+ * 방향이 반대이거나 거의 변화가 없으면 null.
+ */
+export function goalEta(p: Profile, weights: { date: string; weightKg: number }[], today: string): GoalEta | null {
+  if (!p.targetWeightKg) return null;
+  const fb = weeklyFeedback(p, weights, today);
+  if (!fb) return null;
+  const diff = p.targetWeightKg - fb.avgKg;
+  if (Math.abs(diff) < 0.1) return { date: today, weeksLeft: 0, weeklyKg: fb.actualWeeklyKg };
+  const rate = fb.actualWeeklyKg;
+  if (Math.abs(rate) < 0.05 || Math.sign(rate) !== Math.sign(diff)) return null;
+  const weeksLeft = diff / rate;
+  return { date: shiftDate(today, Math.round(weeksLeft * 7)), weeksLeft, weeklyKg: rate };
+}
+
 export const WEEKDAY_LABEL = ["일", "월", "화", "수", "목", "금", "토"];
 
 /** "YYYY-MM-DD" 문자열의 요일(0=일 ~ 6=토). 잘못된 값이면 -1 */

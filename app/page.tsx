@@ -6,6 +6,8 @@ import LandingHero from "@/components/LandingHero";
 import DailyCheckin from "@/components/DailyCheckin";
 import CheckMark from "@/components/CheckMark";
 import { useCountUp } from "@/lib/useCountUp";
+import CoachCard from "@/components/CoachCard";
+import { renderWeekCard } from "@/lib/weekCard";
 import { uid, useAppData, useCurrentYear, useToday, type CardioEntry, type MealEntry, type WorkoutSet } from "@/lib/store";
 import {
   GOAL_LABEL,
@@ -24,6 +26,7 @@ import {
   movingAverage,
   targetProtein,
   trafficLight,
+  goalEta,
 } from "@/lib/calc";
 
 export default function Dashboard() {
@@ -201,6 +204,27 @@ export default function Dashboard() {
     !!today &&
     Date.parse(today) - Date.parse(profile.feedbackAppliedOn) < 7 * 86400000;
   const feedback = appliedRecently ? null : feedbackRaw;
+
+  // 목표 도달 예상일 (목표 체중과 최근 속도로 계산. 방향이 맞을 때만 표시)
+  const eta = profile && today ? goalEta(profile, weights, today) : null;
+
+  // AI 코치에 보낼 최근 7일 요약 (숫자만)
+  const coachDays = today
+    ? Array.from({ length: 7 }, (_, i) => shiftDate(today, i - 6)).map((d) => {
+        const dm = meals.filter((m) => m.date === d);
+        const w = weights.find((x) => x.date === d);
+        const sl = sleep.find((x) => x.date === d);
+        return {
+          date: d,
+          kcal: dm.length ? Math.round(dm.reduce((s, m) => s + m.kcal, 0)) : null,
+          proteinG: dm.length ? Math.round(dm.reduce((s, m) => s + m.proteinG, 0)) : null,
+          weightKg: w ? w.weightKg : null,
+          sleepHours: sl ? sl.hours : null,
+          workoutSets: sets.filter((s) => s.date === d).length,
+          cardioMin: cardio.filter((c) => c.date === d).reduce((s, c) => s + c.minutes, 0),
+        };
+      })
+    : [];
   const applyFeedback = () => {
     if (!feedback) return;
     update((prev) => {
@@ -245,6 +269,11 @@ export default function Dashboard() {
             {lastMa ? `7d avg ${lastMa}` : "기록 필요"}
             {trend !== null && <span className={trend <= 0 ? " text-accent" : " text-rose-400"}> · {trend > 0 ? "+" : ""}{trend}/wk</span>}
           </p>
+          {eta && (
+            <p className="mt-2 font-mono text-[11px] text-action">
+              목표 {profile.targetWeightKg}kg · 이 속도면 {eta.date} 도달
+            </p>
+          )}
         </Link>
         <Link href="/sleep" className="group bg-black p-6 transition hover:bg-white/[0.03]">
           <p className="label">Recovery</p>
@@ -264,6 +293,11 @@ export default function Dashboard() {
           </p>
         </a>
       </section>
+
+      <CoachCard
+        goal={profile.goal}
+        days={coachDays}
+      />
 
       <MonthWorkoutCalendar sets={sets} cardio={cardio} meals={meals} today={today} />
 
@@ -459,6 +493,21 @@ function MondayReport({
   onClose: () => void;
 }) {
   const v = (n: number | null, unit: string) => (n === null ? "-" : `${n} ${unit}`);
+  const [saving, setSaving] = useState(false);
+  const saveCard = async () => {
+    setSaving(true);
+    try {
+      const blob = await renderWeekCard(report, "주간 요약");
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ironlog-week-${report.to}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setSaving(false);
+    }
+  };
   return (
     <section className="space-y-3 border border-action/40 bg-action/5 p-6">
       <div className="flex items-center justify-between">
@@ -477,9 +526,14 @@ function MondayReport({
         <li className="rounded-lg bg-zinc-950 px-4 py-3">운동한 날 <span className="tabular-nums">{report.workoutDays}일</span></li>
         <li className="rounded-lg bg-zinc-950 px-4 py-3">평균 컨디션 {v(report.avgCondition, "점")}</li>
       </ul>
-      <Link href="/report" className="font-mono text-[11px] uppercase tracking-[0.1em] text-action hover:underline">
-        REPORT에서 주별로 보기 →
-      </Link>
+      <div className="flex flex-wrap items-center gap-4">
+        <Link href="/report" className="font-mono text-[11px] uppercase tracking-[0.1em] text-action hover:underline">
+          REPORT에서 주별로 보기 →
+        </Link>
+        <button onClick={saveCard} disabled={saving} className="btn-ghost !py-1 disabled:opacity-40">
+          {saving ? "만드는 중..." : "카드 이미지 저장"}
+        </button>
+      </div>
     </section>
   );
 }
