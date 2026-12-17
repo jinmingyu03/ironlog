@@ -45,7 +45,8 @@ export async function renderWeekCard(report: WeekReport, goalLabel: string): Pro
 
   // 2열 3행 그리드
   const colX = [80, 560];
-  const rowY = [440, 640, 840];
+  // 카드 세로 위치: 각 카드는 (y-120)부터 170px 높이. 부제목(y=340)과 겹치지 않도록 아래로 내린다.
+  const rowY = [540, 720, 900];
   items.forEach((it, i) => {
     const x = colX[i % 2];
     const y = rowY[Math.floor(i / 2)];
