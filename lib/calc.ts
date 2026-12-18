@@ -166,6 +166,8 @@ export interface WeekReport {
   to: string;
   /** 식단 기록이 있는 날 수 */
   mealDays: number;
+  /** 식단 기록이 있는 날들의 칼로리 합계 (기록이 없으면 0) */
+  totalKcal: number;
   /** 식단 기록일 기준 하루 평균 (기록이 없으면 null) */
   avgKcal: number | null;
   avgCarbs: number | null;
@@ -229,6 +231,7 @@ export function buildWeekReport(
     from,
     to,
     mealDays: days,
+    totalKcal: sum("kcal"),
     avgKcal: avg(sum("kcal")),
     avgCarbs: avg(sum("carbsG")),
     avgProtein: avg(sum("proteinG")),
@@ -352,6 +355,11 @@ export function weekdayOf(dateStr: string): number {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
   if (!m) return -1;
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getDay();
+}
+
+/** 주간 칼로리 목표 = 하루 목표 × 7. 어느 날 더 먹고 다른 날 줄이는 것은 사용자가 정한다. */
+export function weeklyKcalTarget(dailyKcal: number): number {
+  return dailyKcal * 7;
 }
 
 /** 목적별 단백질 권장량 (g/kg) */

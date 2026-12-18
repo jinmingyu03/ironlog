@@ -3,7 +3,7 @@
 import { useState } from "react";
 import EmptyState from "@/components/EmptyState";
 import { useAppData, useCurrentYear, useToday } from "@/lib/store";
-import { GOAL_LABEL, buildWeekReport, targetKcal, goalStatus, macroTargets, shiftDate, targetProtein, weekRange } from "@/lib/calc";
+import { GOAL_LABEL, buildWeekReport, targetKcal, goalStatus, macroTargets, shiftDate, targetProtein, weekRange, weeklyKcalTarget } from "@/lib/calc";
 import { renderWeekCard } from "@/lib/weekCard";
 
 /** 주 단위 리포트. 기준일 직전 7일을 보여주고, 이전 주로 넘겨 볼 수 있다. 추천은 하지 않는다. */
@@ -95,6 +95,24 @@ export default function ReportPage() {
             <Stat label="운동한 날" value={`${report.workoutDays}일`} />
             <Stat label="평균 컨디션" value={report.avgCondition === null ? "-" : `${report.avgCondition}점`} />
           </section>
+
+          {kcalGoal !== null && (
+            <section className="grid gap-px bg-white/10">
+              <Stat
+                label="주간 칼로리 (합계)"
+                value={`${report.totalKcal.toLocaleString()} kcal`}
+                note={(() => {
+                  const weeklyGoal = weeklyKcalTarget(kcalGoal);
+                  const diff = Math.round(report.totalKcal - weeklyGoal);
+                  return (
+                    <span className="text-action">
+                      주간 목표 {weeklyGoal.toLocaleString()} kcal · {diff > 0 ? `${diff.toLocaleString()} kcal 초과` : `${(-diff).toLocaleString()} kcal 남음`}
+                    </span>
+                  );
+                })()}
+              />
+            </section>
+          )}
 
           <section className="grid gap-px bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
             {macroRows.map((r) => {

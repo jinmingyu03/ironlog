@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BIRTH_YEAR_MIN, ageFromBirthYear, todayStr, useAppData, useCurrentYear, useToday, type Goal, type Sex } from "@/lib/store";
-import { GOAL_LABEL, bmr, pacePlan, targetKcal, targetProtein, weeklyFeedback } from "@/lib/calc";
+import { GOAL_LABEL, bmr, pacePlan, targetKcal, targetProtein, weeklyFeedback, weeklyKcalTarget } from "@/lib/calc";
 import type { Profile } from "@/lib/store";
 
 const GOALS: Goal[] = ["cut", "maintain", "lean_bulk", "strength"];
@@ -231,6 +231,7 @@ export default function GoalPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Result label="기초대사량 (BMR)" value={bmrVal === null ? "-" : `${bmrVal} kcal`} />
           <Result label="하루 섭취 목표" value={kcal === null ? "-" : `${kcal} kcal`} />
+          <Result label="주간 섭취 목표 (7일)" value={kcal === null ? "-" : `${weeklyKcalTarget(kcal).toLocaleString()} kcal`} />
           <Result label="하루 단백질 목표" value={`${protein} g`} />
         </div>
         <p className="mt-4 text-xs text-zinc-500">
