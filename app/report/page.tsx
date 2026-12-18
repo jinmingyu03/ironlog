@@ -3,7 +3,7 @@
 import { useState } from "react";
 import EmptyState from "@/components/EmptyState";
 import { useAppData, useCurrentYear, useToday } from "@/lib/store";
-import { GOAL_LABEL, buildWeekReport, dailyKcalTarget, goalStatus, macroTargets, shiftDate, targetProtein, weekRange } from "@/lib/calc";
+import { GOAL_LABEL, buildWeekReport, targetKcal, goalStatus, macroTargets, shiftDate, targetProtein, weekRange } from "@/lib/calc";
 import { renderWeekCard } from "@/lib/weekCard";
 
 /** 주 단위 리포트. 기준일 직전 7일을 보여주고, 이전 주로 넘겨 볼 수 있다. 추천은 하지 않는다. */
@@ -22,7 +22,7 @@ export default function ReportPage() {
   const profile = data.profile;
   // 목표 기준: 주의 마지막 날 기준 목표 칼로리, 최신 체중 기준 단백질·탄·지
   const kcalGoal =
-    profile && latestW && year ? dailyKcalTarget(profile, latestW.weightKg, year, endDate) : null;
+    profile && latestW && year ? targetKcal(profile, latestW.weightKg, year) : null;
   const proteinGoal = profile && latestW ? targetProtein(profile, latestW.weightKg) : null;
   const macros =
     profile && latestW && kcalGoal !== null ? macroTargets(profile, latestW.weightKg, kcalGoal) : null;

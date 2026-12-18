@@ -136,7 +136,7 @@ export interface DayReviewItem {
 }
 
 /**
- * 하루 기록과 그날 목표를 비교한다. 목표는 그 날짜 기준으로 계산하므로 치팅 요일도 반영된다.
+ * 하루 기록과 그날 목표를 비교한다.
  * 탄수화물 목표에는 그날 유산소 페이백을 더한다. 새로운 추정은 하지 않는다.
  */
 export function dayReviewItems(
@@ -147,7 +147,7 @@ export function dayReviewItems(
   paybackG: number,
 ): DayReviewItem[] {
   const year = Number(date.slice(0, 4));
-  const kcalGoal = dailyKcalTarget(p, weightKg, year, date);
+  const kcalGoal = targetKcal(p, weightKg, year);
   const macros = macroTargets(p, weightKg, kcalGoal);
   const rows: Omit<DayReviewItem, "status">[] = [
     { key: "kcal", label: "칼로리", unit: "kcal", eaten: totals.kcal, goal: kcalGoal },
@@ -347,33 +347,11 @@ export function goalEta(p: Profile, weights: { date: string; weightKg: number }[
   return { date: shiftDate(today, Math.round(weeksLeft * 7)), weeksLeft, weeklyKg: rate };
 }
 
-export const WEEKDAY_LABEL = ["일", "월", "화", "수", "목", "금", "토"];
-
 /** "YYYY-MM-DD" 문자열의 요일(0=일 ~ 6=토). 잘못된 값이면 -1 */
 export function weekdayOf(dateStr: string): number {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
   if (!m) return -1;
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getDay();
-}
-
-export function isCheatDay(p: Profile, dateStr: string): boolean {
-  if (p.cheatWeekday === undefined || p.cheatWeekday === null) return false;
-  return weekdayOf(dateStr) === p.cheatWeekday;
-}
-
-/** 치팅 데이 칼로리 = 유지 칼로리(TDEE). 목적과 무관 */
-export function cheatKcalTarget(p: Profile, weightKg: number, year: number): number {
-  return Math.round(bmr(p, weightKg, year) * 1.55);
-}
-
-/**
- * 해당 날짜의 칼로리 목표.
- * 치팅 요일은 목적에 관계없이 유지 칼로리(TDEE)로 잡는다.
- * 단백질 목표는 치팅 요일에도 그대로 둔다.
- */
-export function dailyKcalTarget(p: Profile, weightKg: number, year: number, dateStr: string): number {
-  if (isCheatDay(p, dateStr)) return cheatKcalTarget(p, weightKg, year);
-  return targetKcal(p, weightKg, year);
 }
 
 /** 목적별 단백질 권장량 (g/kg) */

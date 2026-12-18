@@ -3,7 +3,7 @@
 import { useState } from "react";
 import EmptyState from "@/components/EmptyState";
 import { useAppData, useCurrentYear, useToday, uid, type MealEntry, type MealSet } from "@/lib/store";
-import { dailyKcalTarget, goalStatus, macroTargets, targetProtein } from "@/lib/calc";
+import { goalStatus, macroTargets, targetKcal, targetProtein } from "@/lib/calc";
 import AiMealInput, { type ParsedMeal } from "@/components/AiMealInput";
 
 const EMPTY = { name: "", kcal: "", carbsG: "", proteinG: "", fatG: "" };
@@ -30,7 +30,7 @@ export default function DietPage() {
 
   const latest = [...data.weights].sort((a, b) => b.date.localeCompare(a.date))[0];
   const kcalGoal =
-    data.profile && latest && year && date ? dailyKcalTarget(data.profile, latest.weightKg, year, date) : null;
+    data.profile && latest && year && date ? targetKcal(data.profile, latest.weightKg, year) : null;
   const proteinGoal = data.profile && latest ? targetProtein(data.profile, latest.weightKg) : null;
   const macros =
     data.profile && latest && kcalGoal !== null ? macroTargets(data.profile, latest.weightKg, kcalGoal) : null;

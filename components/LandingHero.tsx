@@ -28,7 +28,7 @@ const TILES: { href: string; label: string; sub: string; icon: keyof typeof ICON
   { href: "/cardio", label: "Cardio", sub: "러닝 · 계단 · 페이백", icon: "run" },
   { href: "/sleep", label: "Recovery", sub: "수면 · 피로도 · 신호등", icon: "bed" },
   { href: "/weight", label: "Weight", sub: "체중 추세 · 7일 평균", icon: "scale" },
-  { href: "/goal", label: "Goal", sub: "목표 체중 · 기간 · 치팅", icon: "dumbbell" },
+  { href: "/goal", label: "Goal", sub: "목표 체중 · 기간", icon: "dumbbell" },
 ];
 
 export default function LandingHero() {

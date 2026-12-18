@@ -19,7 +19,7 @@ import {
   shiftDate,
   weekdayOf,
   conditionScore,
-  dailyKcalTarget,
+  targetKcal,
   goalStatus,
   macroTargets,
   weeklyFeedback,
@@ -123,7 +123,7 @@ export default function Dashboard() {
     );
   }
 
-  const kcalGoal = latest && year && today ? dailyKcalTarget(profile, latest.weightKg, year, today) : null;
+  const kcalGoal = latest && year && today ? targetKcal(profile, latest.weightKg, year) : null;
   const kcalEaten = todayMeals.reduce((s, m) => s + m.kcal, 0);
   const proteinEaten = todayMeals.reduce((s, m) => s + m.proteinG, 0);
   const carbsEaten = todayMeals.reduce((s, m) => s + m.carbsG, 0);

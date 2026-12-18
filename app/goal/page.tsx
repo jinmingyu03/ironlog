@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BIRTH_YEAR_MIN, ageFromBirthYear, todayStr, useAppData, useCurrentYear, useToday, type Goal, type Sex } from "@/lib/store";
-import { GOAL_LABEL, WEEKDAY_LABEL, bmr, cheatKcalTarget, pacePlan, targetKcal, targetProtein, weeklyFeedback } from "@/lib/calc";
+import { GOAL_LABEL, bmr, pacePlan, targetKcal, targetProtein, weeklyFeedback } from "@/lib/calc";
 import type { Profile } from "@/lib/store";
 
 const GOALS: Goal[] = ["cut", "maintain", "lean_bulk", "strength"];
@@ -18,7 +18,6 @@ export default function GoalPage() {
   const [weightKg, setWeightKg] = useState(70);
   const [targetWeightKg, setTargetWeightKg] = useState<string>("");
   const [goalWeeks, setGoalWeeks] = useState<string>("");
-  const [cheatWeekday, setCheatWeekday] = useState<string>(""); // "" = 치팅 안 함
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -30,7 +29,6 @@ export default function GoalPage() {
       setGoal(data.profile.goal);
       setTargetWeightKg(data.profile.targetWeightKg?.toString() ?? "");
       setGoalWeeks(data.profile.goalWeeks?.toString() ?? "");
-      setCheatWeekday(data.profile.cheatWeekday?.toString() ?? "");
     }
     const latest = [...data.weights].sort((a, b) => b.date.localeCompare(a.date))[0];
     if (latest) setWeightKg(latest.weightKg);
@@ -53,7 +51,6 @@ export default function GoalPage() {
     goal,
     targetWeightKg: paceValid && paceInputFilled ? tw : undefined,
     goalWeeks: paceValid && paceInputFilled ? gw : undefined,
-    cheatWeekday: cheatWeekday === "" ? undefined : Number(cheatWeekday),
   };
   const pace = pacePlan(pacePreviewProfile, weightKg);
 
@@ -78,7 +75,6 @@ export default function GoalPage() {
       };
     });
   };
-  const cheatKcal = ready && cheatWeekday !== "" ? cheatKcalTarget(preview, weightKg, currentYear) : null;
   const protein = targetProtein(preview, weightKg);
 
   const save = () => {
@@ -96,7 +92,6 @@ export default function GoalPage() {
       profile.targetWeightKg = tw;
       profile.goalWeeks = gw;
     }
-    if (cheatWeekday !== "") profile.cheatWeekday = Number(cheatWeekday);
     update((prev) => {
       // 체중 기록이 없으면 입력한 현재 체중을 오늘 날짜로 저장해 칼로리 목표가 비지 않게 한다
       const hasWeight = prev.weights.length > 0;
@@ -200,26 +195,6 @@ export default function GoalPage() {
         </div>
 
         <div className="md:col-span-2">
-          <span className="label">치팅 데이 (주 1회, 선택)</span>
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
-            {[{ v: "", label: "안 함" }, ...WEEKDAY_LABEL.map((l, i) => ({ v: String(i), label: l }))].map((o) => (
-              <button
-                key={o.v || "none"}
-                onClick={() => setCheatWeekday(o.v)}
-                className={`rounded-lg border px-2 py-2 text-sm ${cheatWeekday === o.v ? "border-[#e8833a] bg-[#e8833a]/10 text-[#e8833a]" : "border-zinc-700 text-zinc-300 hover:bg-zinc-800"}`}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 text-xs text-zinc-500">
-            {cheatWeekday === ""
-              ? "치팅 데이를 쓰지 않습니다. 매일 목적에 맞춘 칼로리를 적용합니다."
-              : `${WEEKDAY_LABEL[Number(cheatWeekday)]}요일은 목적과 관계없이 유지 칼로리(TDEE)로 계산하고, 단백질 목표는 그대로 둡니다.`}
-          </p>
-        </div>
-
-        <div className="md:col-span-2">
           <span className="label">목적</span>
           <div className="grid gap-2 sm:grid-cols-2">
             {GOALS.map((g) => (
@@ -255,11 +230,7 @@ export default function GoalPage() {
         <h2 className="mb-4 font-semibold">계산 결과</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Result label="기초대사량 (BMR)" value={bmrVal === null ? "-" : `${bmrVal} kcal`} />
-          <Result label="하루 섭취 목표 (평소)" value={kcal === null ? "-" : `${kcal} kcal`} />
-          <Result
-            label={cheatKcal === null ? "치팅 데이 목표 (안 함)" : `치팅 데이 목표 (${WEEKDAY_LABEL[Number(cheatWeekday)]}요일)`}
-            value={cheatKcal === null ? "-" : `${cheatKcal} kcal`}
-          />
+          <Result label="하루 섭취 목표" value={kcal === null ? "-" : `${kcal} kcal`} />
           <Result label="하루 단백질 목표" value={`${protein} g`} />
         </div>
         <p className="mt-4 text-xs text-zinc-500">
